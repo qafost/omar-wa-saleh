@@ -51,13 +51,7 @@ public class ProductsActivity extends Activity {
         column.addView(list, T.fullWrap());
         W.barRoom(this, column);
 
-        setContentView(W.page(this, column, W.TAB_PRODUCTS, new Runnable() {
-            @Override public void run() {
-                Dlg.pickCustomer(ProductsActivity.this, "إضافة على عميل", Dlg.PICK_FLOW, new Dlg.Done() {
-                    @Override public void run() { fill(); }
-                });
-            }
-        }));
+        setContentView(W.page(this, column, W.TAB_PRODUCTS, null));
     }
 
     @Override protected void onResume() {

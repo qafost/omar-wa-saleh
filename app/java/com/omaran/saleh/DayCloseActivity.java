@@ -66,13 +66,7 @@ public class DayCloseActivity extends Activity {
         column.addView(body, T.fullWrap());
         W.barRoom(this, column);
 
-        setContentView(W.page(this, column, W.TAB_DAYCLOSE, new Runnable() {
-            @Override public void run() {
-                Dlg.pickCustomer(DayCloseActivity.this, "إضافة على عميل", Dlg.PICK_FLOW, new Dlg.Done() {
-                    @Override public void run() { fill(); }
-                });
-            }
-        }));
+        setContentView(W.page(this, column, W.TAB_DAYCLOSE, null));
     }
 
     @Override protected void onResume() {

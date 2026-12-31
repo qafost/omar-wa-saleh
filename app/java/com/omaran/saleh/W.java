@@ -26,7 +26,7 @@ public final class W {
     public static final int TAB_DAYCLOSE = 2;
 
     /** Space the scrolling content leaves for the floating bar. */
-    public static final float BAR_ROOM = 112f;
+    public static final float BAR_ROOM = 120f;
 
     private W() {}
 
