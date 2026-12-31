@@ -18,7 +18,7 @@ import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 public class ProductsActivity extends Activity {
 
     private LinearLayout list;
-    private android.widget.TextView subtitle;
+    private TextView subtitle;
     private String query = "";
 
     @Override protected void onCreate(Bundle b) {
@@ -28,90 +28,81 @@ public class ProductsActivity extends Activity {
         LinearLayout page = T.col(this);
         page.setBackgroundColor(T.BG);
 
-        LinearLayout top = T.col(this);
-        T.pad(top, this, 20, 16, 20, 0);
-        page.addView(top, T.fullWrap());
+        page.addView(W.topBar(this, "المنتجات", W.addButton(this, new Runnable() {
+            @Override public void run() { newProduct(); }
+        })), T.fullWrap());
 
-        LinearLayout bar = T.row(this);
-        android.widget.ImageView back = W.icon(this, R.drawable.ic_back, T.INK, 26);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(T.dp(this, 40), T.dp(this, 40));
-        blp.setMarginEnd(T.dp(this, 4));
-        back.setLayoutParams(blp);
-        back.setPadding(T.dp(this, 6), T.dp(this, 6), T.dp(this, 6), T.dp(this, 6));
-        T.onClick(back, new Runnable() { @Override public void run() { finish(); } });
-        bar.addView(back);
-        LinearLayout titles = T.col(this);
-        bar.addView(titles, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f));
-        titles.addView(T.bold(this, "المنتجات", 24, T.INK), T.wrap());
-        subtitle = T.reg(this, "", 12.5f, T.MUTED);
-        titles.addView(subtitle, T.wrap());
-        top.addView(bar, T.fullWrap());
+        LinearLayout body = T.col(this);
+        T.pad(body, this, 20, 0, 20, 0);
+        page.addView(body, T.fullWrap());
 
-        LinearLayout searchLp = W.searchField(this, "دوّر على منتج بالاسم", new W.OnText() {
+        LinearLayout search = W.searchField(this, "دوّر على منتج", new W.OnText() {
             @Override public void onText(String s) { query = s; fill(); }
         });
         LinearLayout.LayoutParams slp = T.fullWrap();
-        slp.topMargin = T.dp(this, 14);
-        top.addView(searchLp, slp);
+        slp.topMargin = T.dp(this, 16);
+        body.addView(search, slp);
+
+        subtitle = T.reg(this, "", 12, T.MUTED);
+        LinearLayout.LayoutParams stlp = T.fullWrap();
+        stlp.topMargin = T.dp(this, 18);
+        body.addView(subtitle, stlp);
 
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         list = T.col(this);
-        T.pad(list, this, 20, 14, 20, 14);
+        T.pad(list, this, 20, 6, 20, 0);
         sv.addView(list, new ViewGroup.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
         page.addView(sv, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f));
 
-        LinearLayout bottom = T.col(this);
-        bottom.setBackgroundColor(T.WHITE);
-        T.pad(bottom, this, 20, 12, 20, 16);
-        TextView add = T.button(this, "+  منتج جديد", T.PRIMARY, T.WHITE);
-        bottom.addView(add, T.full(this, 56));
-        T.onClick(add, new Runnable() {
-            @Override public void run() {
-                Dlg.product(ProductsActivity.this, null, new Dlg.Done() {
-                    @Override public void run() { fill(); }
-                });
-            }
-        });
-        page.addView(bottom, T.fullWrap());
+        W.barRoom(this, list);
 
-        setContentView(page);
+        setContentView(W.page(this, page, W.TAB_PRODUCTS, new Runnable() {
+            @Override public void run() {
+                Dlg.pickCustomer(ProductsActivity.this, "إضافة على عميل", Dlg.PICK_FLOW, null);
+            }
+        }));
         fill();
     }
 
     @Override protected void onResume() { super.onResume(); fill(); }
 
+    private void newProduct() {
+        Dlg.product(this, null, new Dlg.Done() {
+            @Override public void run() { fill(); }
+        });
+    }
+
     private void fill() {
         if (list == null) return;
         list.removeAllViews();
         List<Db.Product> items = Db.get(this).products(query);
-        if (subtitle != null) subtitle.setText(query.isEmpty() ? items.size() + " منتج بالسعر" : items.size() + " نتيجة");
+        if (subtitle != null) {
+            subtitle.setText(query.isEmpty() ? items.size() + " منتج بالسعر" : items.size() + " نتيجة");
+        }
         if (items.isEmpty()) {
             list.addView(W.emptyCard(this, query.isEmpty()
-                    ? "مفيش منتجات لسه.\nاضغط «منتج جديد» وضيف أول منتج بالسعر."
+                    ? "مفيش منتجات لسه.\nدوس على الزرار اللي فوق وضيف أول منتج بالسعر."
                     : "مفيش منتج بالاسم ده."), T.fullWrap());
             return;
         }
-        LinearLayout card = T.col(this);
-        card.setBackground(T.shape(T.WHITE, 22, this));
-        T.pad(card, this, 18, 4, 18, 4);
-        list.addView(card, T.fullWrap());
-
         for (int i = 0; i < items.size(); i++) {
-            if (i > 0) card.addView(T.divider(this, 0));
-            card.addView(row(items.get(i)), T.fullWrap());
+            list.addView(row(items.get(i)), T.fullWrap());
+            list.addView(T.hairline(this));
         }
     }
 
     private View row(final Db.Product p) {
         LinearLayout row = T.row(this);
-        T.pad(row, this, 0, 16, 0, 16);
+        T.pad(row, this, 2, 16, 2, 16);
 
         TextView name = T.semi(this, p.name, 18, T.INK);
         name.setMaxLines(2);
         row.addView(name, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f));
 
         LinearLayout amt = T.row(this);
+        amt.setGravity(Gravity.BOTTOM);
         row.addView(amt, T.wrap());
         amt.addView(T.semi(this, Ui.money(p.price), 18, T.DARK), T.wrap());
         TextView cur = T.semi(this, "ج.م", 12, T.MUTED);

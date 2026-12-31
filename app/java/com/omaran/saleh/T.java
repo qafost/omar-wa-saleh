@@ -15,13 +15,19 @@ public final class T {
 
     public static final int PRIMARY   = 0xFF4A8FC7;
     public static final int DARK      = 0xFF356E9E;
-    public static final int BG        = 0xFFEEF4FA;
-    public static final int INK       = 0xFF0E2A3D;
-    public static final int MUTED     = 0xFF6E8CA6;
-    public static final int LINE      = 0xFFDCE8F2;
-    public static final int SOFT      = 0xFFE3EEF7;
+    public static final int BG        = 0xFFFFFFFF;
+    public static final int INK       = 0xFF0B1B2B;
+    public static final int MUTED     = 0xFF8496A6;
+    public static final int MUTED2    = 0xFF9AAAB8;
+    public static final int LINE      = 0xFFEDF1F5;
+    public static final int LINE2     = 0xFFE4EDF5;
+    public static final int SOFT      = 0xFFF4F8FC;
+    public static final int SOFT2     = 0xFFF1F6FA;
+    public static final int AV_BG     = 0xFFDCEAF6;
+    public static final int TAB_BG    = 0xFFEAF3FB;
     public static final int GREEN     = 0xFF12805C;
     public static final int GREEN_BG  = 0xFFE1F2EA;
+    public static final int RED       = 0xFFC0392B;
     public static final int WHITE     = 0xFFFFFFFF;
     public static final int DIM       = 0x66A8C3D8;
 
@@ -101,6 +107,24 @@ public final class T {
     public static TextView semi(Context c, String s, float sp, int color) { return text(c, s, sp, semi(c), color); }
     public static TextView bold(Context c, String s, float sp, int color) { return text(c, s, sp, bold(c), color); }
 
+    /** Big money number with the currency in a smaller size on the same baseline. */
+    public static TextView moneyBig(Context c, String amount, float size, float curRatio, int ink, int curColor) {
+        android.text.SpannableString ss = new android.text.SpannableString(amount + " ج.م");
+        int start = amount.length();
+        ss.setSpan(new android.text.style.RelativeSizeSpan(curRatio), start, ss.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        ss.setSpan(new android.text.style.ForegroundColorSpan(curColor), start, ss.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        TextView t = bold(c, "", size, ink);
+        t.setText(ss);
+        t.setLetterSpacing(-0.04f);
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+
+    /** Tight letter spacing used on the big money numbers. */
+    public static TextView tight(TextView t, float em) { t.setLetterSpacing(em); return t; }
+
     // ---------- layout ----------
 
     public static LinearLayout row(Context c) {
@@ -165,6 +189,14 @@ public final class T {
         return v;
     }
 
+    /** Hairline used between ledger rows. */
+    public static View hairline(Context c) {
+        View v = new View(c);
+        v.setBackgroundColor(LINE);
+        v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(c, 0.7f))));
+        return v;
+    }
+
     // ---------- widgets ----------
 
     /** Filled primary button. */
@@ -176,6 +208,19 @@ public final class T {
         b.setFocusable(true);
         b.setMinHeight(dp(c, 56));
         pad(b, c, 18, 16, 18, 16);
+        return b;
+    }
+
+    /** Pill-shaped action used on the home screen. */
+    public static TextView capsule(Context c, String label, boolean filled, float h) {
+        TextView b = semi(c, label, 15.5f, filled ? WHITE : INK);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(filled
+                ? shape(PRIMARY, h / 2f, c)
+                : shapeStroke(WHITE, h / 2f, 0xFFDCE8F3, 1.5f, c));
+        b.setClickable(true);
+        b.setFocusable(true);
+        b.setMinHeight(dp(c, h));
         return b;
     }
 
@@ -191,6 +236,29 @@ public final class T {
         t.setBackground(shape(GREEN_BG, 12, c));
         pad(t, c, 12, 7, 12, 7);
         return t;
+    }
+
+    /** Round avatar carrying the first letter of a name. */
+    public static TextView avatar(Context c, String name, float size) {
+        String letter = "؟";
+        if (name != null && name.trim().length() > 0) letter = name.trim().substring(0, 1);
+        TextView t = bold(c, letter, size * 0.42f, DARK);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(circle(AV_BG, c));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, size), dp(c, size));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    /** Round icon button with a soft background. */
+    public static android.widget.ImageView iconButton(Context c, int res, int tint, float size, int bg) {
+        android.widget.ImageView iv = new android.widget.ImageView(c);
+        iv.setImageResource(res);
+        iv.setColorFilter(tint, android.graphics.PorterDuff.Mode.SRC_IN);
+        iv.setBackground(circle(bg, c));
+        iv.setPadding(dp(c, size * 0.28f), dp(c, size * 0.28f), dp(c, size * 0.28f), dp(c, size * 0.28f));
+        iv.setLayoutParams(new LinearLayout.LayoutParams(dp(c, size), dp(c, size)));
+        return iv;
     }
 
     public static void onClick(View v, final Runnable r) {

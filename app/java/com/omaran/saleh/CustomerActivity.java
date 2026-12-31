@@ -2,6 +2,7 @@ package com.omaran.saleh;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.PorterDuff;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -38,25 +39,20 @@ public class CustomerActivity extends Activity {
     private View build() {
         final Db db = Db.get(this);
         long[] t = db.totals(id);
-        long total = t[0];
-        long paid = t[1];
-        long due = total - paid;
+        final long total = t[0];
+        final long paid = t[1];
+        final long due = total - paid;
 
-        // ---- band
-        LinearLayout head = T.col(this);
-        head.setBackground(T.corners(T.PRIMARY, this, 0, 0, 32, 32));
-        T.pad(head, this, 22, 16, 22, 26);
+        LinearLayout page = T.col(this);
+        page.setBackgroundColor(T.BG);
 
-        LinearLayout bar = T.row(this);
-        ImageView back = W.icon(this, R.drawable.ic_back, T.WHITE, 26);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(T.dp(this, 40), T.dp(this, 40));
-        back.setLayoutParams(blp);
-        back.setPadding(T.dp(this, 6), T.dp(this, 6), T.dp(this, 6), T.dp(this, 6));
-        T.onClick(back, new Runnable() { @Override public void run() { finish(); } });
-        bar.addView(back);
-        bar.addView(T.flex(this));
-        ImageView trash = W.icon(this, R.drawable.ic_trash, 0xD9FFFFFF, 24);
-        bar.addView(trash);
+        ImageView trash = new ImageView(this);
+        trash.setImageResource(R.drawable.ic_trash);
+        trash.setColorFilter(T.MUTED, PorterDuff.Mode.SRC_IN);
+        trash.setBackground(T.circle(T.SOFT, this));
+        trash.setPadding(T.dp(this, 9), T.dp(this, 9), T.dp(this, 9), T.dp(this, 9));
+        trash.setLayoutParams(new LinearLayout.LayoutParams(T.dp(this, 36), T.dp(this, 36)));
+        trash.setClickable(true);
         T.onClick(trash, new Runnable() {
             @Override public void run() {
                 Dlg.confirm(CustomerActivity.this, "امسح العميل",
@@ -68,89 +64,67 @@ public class CustomerActivity extends Activity {
                         });
             }
         });
-        head.addView(bar, T.fullWrap());
+        page.addView(W.topBar(this, cu.name, trash), T.fullWrap());
 
-        LinearLayout nameLp = T.row(this);
-        LinearLayout.LayoutParams nlp = T.fullWrap();
-        nlp.topMargin = T.dp(this, 4);
-        head.addView(nameLp, nlp);
-        nameLp.addView(T.semi(this, cu.name, 26, T.WHITE), T.wrap());
-
-        TextView cap = T.med(this, "الفاضل عليه", 13, 0xCCFFFFFF);
-        LinearLayout.LayoutParams clp = T.wrap();
-        clp.topMargin = T.dp(this, 16);
-        head.addView(cap, clp);
-
-        LinearLayout amt = T.row(this);
-        amt.setGravity(Gravity.BOTTOM);
-        head.addView(amt, T.wrap());
-        amt.addView(T.bold(this, Ui.money(due), 38, T.WHITE), T.wrap());
-        TextView cur = T.semi(this, "ج.م", 15, 0xD9FFFFFF);
-        LinearLayout.LayoutParams curlp = T.wrap();
-        curlp.setMarginStart(T.dp(this, 6));
-        curlp.bottomMargin = T.dp(this, 7);
-        amt.addView(cur, curlp);
-
-        // ---- body
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout body = T.col(this);
-        T.pad(body, this, 18, 0, 18, 26);
+        T.pad(body, this, 24, 0, 24, 0);
+        sv.addView(body, new ViewGroup.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
+        page.addView(sv, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f));
 
+        // ---- the number
+        LinearLayout big = T.col(this);
+        big.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams bigLp = T.fullWrap();
+        bigLp.topMargin = T.dp(this, 26);
+        body.addView(big, bigLp);
+        big.addView(T.med(this, "الفاضل عليه", 12.5f, T.MUTED), T.wrap());
+
+        String money = Ui.money(due);
+        TextView num = T.moneyBig(this, money, bigSize(money), 0.24f, T.INK, T.MUTED);
+        LinearLayout.LayoutParams arlp = T.wrap();
+        arlp.topMargin = T.dp(this, 6);
+        big.addView(num, arlp);
+
+        // ---- two small figures
         LinearLayout stats = T.row(this);
-        LinearLayout.LayoutParams slp = T.fullWrap();
-        slp.topMargin = T.dp(this, 14);
-        body.addView(stats, slp);
-
-        LinearLayout s1 = stat("الحساب", Ui.money(total) + " ج.م", T.INK);
-        LinearLayout.LayoutParams s1lp = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f);
-        s1lp.setMarginEnd(T.dp(this, 5));
-        stats.addView(s1, s1lp);
-
-        LinearLayout s2 = stat("دفع", Ui.money(paid) + " ج.م", paid > 0 ? T.GREEN : T.INK);
-        LinearLayout.LayoutParams s2lp = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f);
-        s2lp.setMarginStart(T.dp(this, 5));
-        stats.addView(s2, s2lp);
+        stats.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams stlp = T.fullWrap();
+        stlp.topMargin = T.dp(this, 18);
+        body.addView(stats, stlp);
+        stats.addView(stat("الحساب", Ui.money(total) + " ج.م", T.INK));
+        stats.addView(T.gap(this, 18));
+        stats.addView(stat("دفع", Ui.money(paid) + " ج.م", paid > 0 ? T.GREEN : T.MUTED));
 
         // ---- ledger
-        List<Db.Entry> entries = db.entries(id);
-        LinearLayout head2 = T.row(this);
-        LinearLayout.LayoutParams h2lp = T.fullWrap();
-        h2lp.topMargin = T.dp(this, 24);
-        h2lp.bottomMargin = T.dp(this, 12);
-        body.addView(head2, h2lp);
-        head2.addView(T.semi(this, "كشف الحساب", 16, T.INK), T.wrap());
-        head2.addView(T.flex(this));
-        head2.addView(T.chip(this, entries.size() + " حركة"), T.wrap());
+        LinearLayout head = W.section(this, "كشف الحساب", null, null);
+        LinearLayout.LayoutParams hlp = T.fullWrap();
+        hlp.topMargin = T.dp(this, 26);
+        body.addView(head, hlp);
 
+        List<Db.Entry> entries = db.entries(id);
         if (entries.isEmpty()) {
-            body.addView(W.emptyCard(this, "مفيش حركات لسه.\nاضغط «خد إيه؟» وسجّل اللي خده."), T.fullWrap());
+            LinearLayout.LayoutParams elp = T.fullWrap();
+            elp.topMargin = T.dp(this, 10);
+            body.addView(W.emptyCard(this, "مفيش حركات لسه.\nدوس «خد إيه؟» وسجّل اللي خده."), elp);
         } else {
-            LinearLayout card = T.col(this);
-            card.setBackground(T.shape(T.WHITE, 22, this));
-            T.pad(card, this, 16, 6, 16, 6);
-            body.addView(card, T.fullWrap());
             for (int i = 0; i < entries.size(); i++) {
-                if (i > 0) card.addView(T.divider(this, 20));
-                card.addView(entryRow(entries.get(i)), T.fullWrap());
+                body.addView(entryRow(entries.get(i)), T.fullWrap());
+                body.addView(T.hairline(this));
             }
         }
 
-        ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(T.BG);
-        sv.setFillViewport(true);
-        sv.addView(body, new ViewGroup.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
-
-        LinearLayout page2 = T.col(this);
-        page2.setBackgroundColor(T.BG);
-        page2.addView(head, T.fullWrap());
-        page2.addView(sv, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f));
+        body.addView(T.spacer(this, 24), T.wrap());
 
         // ---- actions
         LinearLayout bottom = T.row(this);
         bottom.setBackgroundColor(T.WHITE);
-        T.pad(bottom, this, 18, 12, 18, 16);
+        T.pad(bottom, this, 18, 12, 18, 18);
 
-        TextView took = T.button(this, "خد إيه؟", T.PRIMARY, T.WHITE);
-        bottom.addView(took, new LinearLayout.LayoutParams(0, T.dp(this, 56), 1f));
+        TextView took = T.capsule(this, "خد إيه؟", true, 56);
+        bottom.addView(took, new LinearLayout.LayoutParams(0, MATCH_PARENT, 1.12f));
         T.onClick(took, new Runnable() {
             @Override public void run() {
                 Intent i = new Intent(CustomerActivity.this, AddItemsActivity.class);
@@ -160,10 +134,9 @@ public class CustomerActivity extends Activity {
             }
         });
 
-        TextView pay = T.button(this, "دفع", T.WHITE, T.DARK);
-        pay.setBackground(T.shapeStroke(T.WHITE, 18, T.PRIMARY, 1.8f, this));
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, T.dp(this, 56), 0.72f);
-        plp.setMarginStart(T.dp(this, 10));
+        TextView pay = T.capsule(this, "دفع", false, 56);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, MATCH_PARENT, 1f);
+        plp.setMarginStart(T.dp(this, 12));
         bottom.addView(pay, plp);
         T.onClick(pay, new Runnable() {
             @Override public void run() {
@@ -178,18 +151,26 @@ public class CustomerActivity extends Activity {
                 });
             }
         });
-        page2.addView(bottom, T.fullWrap());
-        return page2;
+
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(MATCH_PARENT, T.dp(this, 56 + 12 + 18));
+        page.addView(bottom, blp);
+        return page;
     }
 
-    private LinearLayout stat(String label, String value, int valueColor) {
-        LinearLayout box = T.col(this);
-        box.setBackground(T.shape(T.WHITE, 20, this));
-        T.pad(box, this, 16, 14, 16, 14);
-        box.addView(T.reg(this, label, 12, T.MUTED), T.wrap());
-        LinearLayout.LayoutParams vlp = T.wrap();
-        vlp.topMargin = T.dp(this, 4);
-        box.addView(T.semi(this, value, 19, valueColor), vlp);
+    private float bigSize(String money) {
+        int n = money.length();
+        if (n <= 3) return 64;
+        if (n == 4) return 54;
+        if (n == 5) return 46;
+        if (n == 6) return 40;
+        return 34;
+    }
+
+    private View stat(String label, String value, int color) {
+        LinearLayout box = T.row(this);
+        box.setGravity(Gravity.BOTTOM);
+        box.addView(T.reg(this, label + " ", 12, T.MUTED), T.wrap());
+        box.addView(T.semi(this, value, 13, color), T.wrap());
         return box;
     }
 
@@ -198,21 +179,17 @@ public class CustomerActivity extends Activity {
         LinearLayout row = T.row(this);
         T.pad(row, this, 0, 14, 0, 14);
 
-        View dot = new View(this);
-        dot.setBackground(T.circle(isPay ? T.GREEN : T.PRIMARY, this));
-        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(T.dp(this, 8), T.dp(this, 8));
-        dotLp.setMarginEnd(T.dp(this, 12));
-        row.addView(dot, dotLp);
-
         LinearLayout col = T.col(this);
         row.addView(col, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f));
-        col.addView(T.semi(this, isPay ? "دفع لي" : e.name, 16, isPay ? T.GREEN : T.INK), T.wrap());
+        TextView nm = T.semi(this, isPay ? "دفع لي" : e.name, 14, isPay ? T.GREEN : T.INK);
+        W.ellipsize(nm);
+        col.addView(nm, T.wrap());
         String sub = isPay
                 ? Ui.when(e.ts)
                 : Ui.money(e.unitPrice) + " ج.م × " + e.qty + " · " + Ui.when(e.ts);
-        col.addView(T.reg(this, sub, 12.5f, T.MUTED), T.wrap());
+        col.addView(T.reg(this, sub, 11, T.MUTED2), T.wrap());
 
-        row.addView(T.semi(this, (isPay ? "− " : "") + Ui.money(e.amount) + " ج.م", 16, isPay ? T.GREEN : T.DARK), T.wrap());
+        row.addView(T.semi(this, (isPay ? "− " : "") + Ui.money(e.amount) + " ج.م", 14, isPay ? T.GREEN : T.DARK), T.wrap());
 
         T.onLongClick(row, new Runnable() {
             @Override public void run() {

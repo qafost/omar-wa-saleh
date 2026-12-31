@@ -1,4 +1,6 @@
 app/build/
+keys/
+screenshots/
 *.jks
 *.keystore
 *.pass
