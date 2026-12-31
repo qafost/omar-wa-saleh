@@ -66,7 +66,7 @@ public class DayCloseActivity extends Activity {
         column.addView(body, T.fullWrap());
         W.barRoom(this, column);
 
-        setContentView(W.page(this, column, W.TAB_DAYCLOSE, null));
+        setContentView(W.page(this, column, W.TAB_DAYCLOSE));
     }
 
     @Override protected void onResume() {
@@ -138,7 +138,7 @@ public class DayCloseActivity extends Activity {
 
     private View card(final Db.DayRow r) {
         LinearLayout card = T.col(this);
-        card.setBackground(T.shapeStroke(T.WHITE, 20, 0xFFE9F0F6, 1.2f, this));
+        card.setBackground(T.shapeStroke(T.WHITE, 20, 0xFFDCEAF9, 1.2f, this));
         T.pad(card, this, 14, 14, 14, 14);
 
         LinearLayout head = T.row(this);
@@ -150,7 +150,7 @@ public class DayCloseActivity extends Activity {
         LinearLayout rem = T.row(this);
         rem.setGravity(Gravity.BOTTOM);
         head.addView(rem, T.wrap());
-        rem.addView(T.bold(this, Ui.money(r.due), 14, r.due > 0 ? T.DARK : 0xFFB6C2CD), T.wrap());
+        rem.addView(T.bold(this, Ui.money(r.due), 14, r.due > 0 ? T.DARK : 0xFFB6C6D6), T.wrap());
         TextView cur = T.semi(this, "باقي عليه", 9.5f, T.MUTED);
         LinearLayout.LayoutParams clp = T.wrap();
         clp.setMarginStart(T.dp(this, 4));
@@ -170,7 +170,7 @@ public class DayCloseActivity extends Activity {
         note.setClickable(true);
 
         boolean has = r.note != null && r.note.trim().length() > 0;
-        TextView noteText = T.reg(this, has ? "ملاحظة: " + r.note : "+ اكتب ملاحظة", 11.5f, has ? 0xFF5C6B7A : T.MUTED2);
+        TextView noteText = T.reg(this, has ? "ملاحظة: " + r.note : "+ اكتب ملاحظة", 11.5f, has ? 0xFF5C7C97 : T.MUTED2);
         note.addView(noteText, T.fullWrap());
         T.onClick(note, new Runnable() {
             @Override public void run() {

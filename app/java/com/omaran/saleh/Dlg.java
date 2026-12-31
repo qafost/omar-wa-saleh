@@ -47,7 +47,7 @@ public final class Dlg {
         box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         View grab = new View(a);
-        grab.setBackground(T.shape(0xFFE1E9F0, 2, a));
+        grab.setBackground(T.shape(0xFFCFE3FB, 2, a));
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(T.dp(a, 40), T.dp(a, 4));
         glp.topMargin = T.dp(a, 10);
         glp.bottomMargin = T.dp(a, 14);
@@ -183,7 +183,7 @@ public final class Dlg {
 
         ImageView ch = new ImageView(a);
         ch.setImageResource(R.drawable.ic_chevron);
-        ch.setColorFilter(0xFFC2CBD4, PorterDuff.Mode.SRC_IN);
+        ch.setColorFilter(0xFF9FB9D2, PorterDuff.Mode.SRC_IN);
         ch.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 16), T.dp(a, 16)));
         row.addView(ch);
 
@@ -268,7 +268,7 @@ public final class Dlg {
 
         LinearLayout amt = T.row(a);
         amt.setGravity(Gravity.BOTTOM);
-        amt.addView(T.bold(a, Ui.money(cu.due), 14, cu.due > 0 ? T.DARK : 0xFFB6C2CD), T.wrap());
+        amt.addView(T.bold(a, Ui.money(cu.due), 14, cu.due > 0 ? T.DARK : 0xFFB6C6D6), T.wrap());
         TextView cur = T.semi(a, "ج.م", 10, T.MUTED);
         LinearLayout.LayoutParams clp = T.wrap();
         clp.setMarginStart(T.dp(a, 3));

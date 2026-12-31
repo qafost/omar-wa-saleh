@@ -57,13 +57,7 @@ public class CustomersActivity extends Activity {
         column.addView(grid, T.fullWrap());
         W.barRoom(this, column);
 
-        setContentView(W.page(this, column, W.TAB_CUSTOMERS, new Runnable() {
-            @Override public void run() {
-                Dlg.pickCustomer(CustomersActivity.this, "إضافة على عميل", Dlg.PICK_FLOW, new Dlg.Done() {
-                    @Override public void run() { fill(); }
-                });
-            }
-        }));
+        setContentView(W.page(this, column, W.TAB_CUSTOMERS));
     }
 
     @Override protected void onResume() {
@@ -104,7 +98,7 @@ public class CustomersActivity extends Activity {
 
     private View card(final Db.Customer cu) {
         LinearLayout card = T.col(this);
-        card.setBackground(T.shapeStroke(T.WHITE, 20, 0xFFE9F0F6, 1.2f, this));
+        card.setBackground(T.shapeStroke(T.WHITE, 20, 0xFFDCEAF9, 1.2f, this));
         T.pad(card, this, 13, 13, 13, 12);
         card.setClickable(true);
 
@@ -122,7 +116,7 @@ public class CustomersActivity extends Activity {
         LinearLayout.LayoutParams al = T.wrap();
         al.topMargin = T.dp(this, 12);
         card.addView(amt, al);
-        amt.addView(T.bold(this, Ui.money(cu.due), 25, cu.due > 0 ? T.INK : 0xFFB6C2CD), T.wrap());
+        amt.addView(T.bold(this, Ui.money(cu.due), 25, cu.due > 0 ? T.INK : 0xFFB6C6D6), T.wrap());
         TextView cur = T.semi(this, "ج.م", 10.5f, T.MUTED);
         LinearLayout.LayoutParams cl = T.wrap();
         cl.setMarginStart(T.dp(this, 4));

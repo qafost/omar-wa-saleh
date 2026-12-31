@@ -51,7 +51,7 @@ public class ProductsActivity extends Activity {
         column.addView(list, T.fullWrap());
         W.barRoom(this, column);
 
-        setContentView(W.page(this, column, W.TAB_PRODUCTS, null));
+        setContentView(W.page(this, column, W.TAB_PRODUCTS));
     }
 
     @Override protected void onResume() {

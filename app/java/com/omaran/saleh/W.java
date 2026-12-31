@@ -40,34 +40,19 @@ public final class W {
 
     // ---------- shell ----------
 
-    /** Wraps a screen with the floating three-tab bar and the separate round button. */
-    public static View shell(final Activity a, View content, int activeTab, final Runnable onFab) {
+    /** Wraps a screen with the floating three-tab bar. */
+    public static View shell(final Activity a, View content, int activeTab) {
         FrameLayout root = new FrameLayout(a);
         root.setBackgroundColor(T.BG);
         root.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(a, 68));
         navLp.gravity = Gravity.BOTTOM;
-        navLp.leftMargin = T.dp(a, onFab == null ? 16 : 94);
+        navLp.leftMargin = T.dp(a, 16);
         navLp.rightMargin = T.dp(a, 16);
         navLp.bottomMargin = T.dp(a, 20);
         root.addView(navBar(a, activeTab), navLp);
 
-        if (onFab != null) {
-            ImageView fab = new ImageView(a);
-            fab.setImageResource(R.drawable.ic_person_add);
-            fab.setColorFilter(T.WHITE, PorterDuff.Mode.SRC_IN);
-            fab.setBackground(T.circle(T.PRIMARY, a));
-            fab.setPadding(T.dp(a, 18), T.dp(a, 18), T.dp(a, 18), T.dp(a, 18));
-            fab.setClickable(true);
-            fab.setContentDescription("إضافة على عميل");
-            T.onClick(fab, onFab);
-            FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(T.dp(a, 62), T.dp(a, 62));
-            flp.gravity = Gravity.BOTTOM | Gravity.LEFT;
-            flp.leftMargin = T.dp(a, 16);
-            flp.bottomMargin = T.dp(a, 23);
-            root.addView(fab, flp);
-        }
         return root;
     }
 
@@ -88,9 +73,9 @@ public final class W {
 
         LinearLayout cir = T.col(a);
         cir.setGravity(Gravity.CENTER);
-        cir.setBackground(T.shape(on ? T.TAB_BG : 0x00000000, 17, a));
+        cir.setBackground(T.shape(on ? T.PRIMARY : 0x00000000, 17, a));
         cir.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 44), T.dp(a, 30)));
-        cir.addView(icon(a, res, on ? T.DARK : T.MUTED2, 20));
+        cir.addView(icon(a, res, on ? T.WHITE : T.MUTED2, 20));
         item.addView(cir);
 
         TextView t = T.semi(a, label, 9.5f, on ? T.DARK : T.MUTED2);
@@ -114,13 +99,13 @@ public final class W {
     }
 
     /** Scrolling page with the shell already applied. */
-    public static View page(Activity a, LinearLayout column, int activeTab, Runnable onFab) {
+    public static View page(Activity a, LinearLayout column, int activeTab) {
         ScrollView sv = new ScrollView(a);
         sv.setBackgroundColor(T.BG);
         sv.setFillViewport(true);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         sv.addView(column, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return shell(a, sv, activeTab, onFab);
+        return shell(a, sv, activeTab);
     }
 
     public static void barRoom(android.content.Context c, LinearLayout column) {
@@ -150,7 +135,19 @@ public final class W {
             return bar;
         }
 
-        bar.addView(T.semi(a, Prefs.shop(a), 14, 0xFF5B9BCB), T.wrap());
+        LinearLayout badge = T.row(a);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(T.shape(T.PRIMARY, 11, a));
+        badge.setPadding(T.dp(a, 12), 0, T.dp(a, 12), 0);
+        badge.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, T.dp(a, 36)));
+        ImageView lg = new ImageView(a);
+        lg.setImageResource(R.drawable.logo_white);
+        lg.setAdjustViewBounds(true);
+        lg.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        lg.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, T.dp(a, 17)));
+        lg.setContentDescription(Prefs.shop(a));
+        badge.addView(lg);
+        bar.addView(badge, T.wrap());
         bar.addView(T.flex(a));
         ImageView gear = new ImageView(a);
         gear.setImageResource(R.drawable.ic_settings);

@@ -30,7 +30,7 @@ public class CustomerActivity extends Activity {
 
         column = T.col(this);
         column.setBackgroundColor(T.BG);
-        setContentView(W.page(this, column, W.TAB_CUSTOMERS, null));
+        setContentView(W.page(this, column, W.TAB_CUSTOMERS));
     }
 
     @Override protected void onResume() {

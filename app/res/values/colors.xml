@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#4A8FC7</color>
-    <color name="primary_dark">#356E9E</color>
-    <color name="bg">#EEF4FA</color>
+    <color name="primary">#0290FE</color>
+    <color name="primary_dark">#0167C8</color>
+    <color name="bg">#EAF3FE</color>
     <color name="card">#FFFFFF</color>
-    <color name="ink">#16324A</color>
-    <color name="muted">#8FA6BB</color>
-    <color name="muted2">#7B93A8</color>
-    <color name="line">#E1EBF4</color>
-    <color name="soft">#E3EEF7</color>
-    <color name="soft2">#DCEAF6</color>
-    <color name="sheet_soft">#F2F8FD</color>
-    <color name="sheet_line">#E4EEF7</color>
+    <color name="ink">#06263F</color>
+    <color name="muted">#7796B4</color>
+    <color name="muted2">#8FAAC5</color>
+    <color name="line">#E2EEFB</color>
+    <color name="soft">#DDEBFD</color>
+    <color name="soft2">#CFE3FB</color>
+    <color name="sheet_soft">#E7F1FE</color>
+    <color name="sheet_line">#DCEAF9</color>
     <color name="white">#FFFFFF</color>
-    <color name="dim">#73102830</color>
+    <color name="dim">#730F3350</color>
 </resources>

@@ -13,23 +13,23 @@ import android.widget.TextView;
 /** Theme: colors, type, shapes and small view builders. Flat design, no shadows. */
 public final class T {
 
-    public static final int PRIMARY   = 0xFF4A8FC7;
-    public static final int DARK      = 0xFF356E9E;
-    public static final int BG        = 0xFFFFFFFF;
-    public static final int INK       = 0xFF0B1B2B;
-    public static final int MUTED     = 0xFF8496A6;
-    public static final int MUTED2    = 0xFF9AAAB8;
-    public static final int LINE      = 0xFFEDF1F5;
-    public static final int LINE2     = 0xFFE4EDF5;
-    public static final int SOFT      = 0xFFF4F8FC;
-    public static final int SOFT2     = 0xFFF1F6FA;
-    public static final int AV_BG     = 0xFFDCEAF6;
-    public static final int TAB_BG    = 0xFFEAF3FB;
+    public static final int PRIMARY   = 0xFF0290FE;
+    public static final int DARK      = 0xFF0167C8;
+    public static final int BG        = 0xFFEAF3FE;
+    public static final int INK       = 0xFF06263F;
+    public static final int MUTED     = 0xFF7796B4;
+    public static final int MUTED2    = 0xFF8FAAC5;
+    public static final int LINE      = 0xFFE2EEFB;
+    public static final int LINE2     = 0xFFE2EEFB;
+    public static final int SOFT      = 0xFFDDEBFD;
+    public static final int SOFT2     = 0xFFCFE3FB;
+    public static final int AV_BG     = 0xFFCFE3FB;
+    public static final int TAB_BG    = 0xFFCFE3FB;
     public static final int GREEN     = 0xFF12805C;
     public static final int GREEN_BG  = 0xFFE1F2EA;
     public static final int RED       = 0xFFC0392B;
     public static final int WHITE     = 0xFFFFFFFF;
-    public static final int DIM       = 0x66A8C3D8;
+    public static final int DIM       = 0x730F3350;
 
     private static Typeface regular, medium, semi, bold;
 
@@ -217,7 +217,7 @@ public final class T {
         b.setGravity(Gravity.CENTER);
         b.setBackground(filled
                 ? shape(PRIMARY, h / 2f, c)
-                : shapeStroke(WHITE, h / 2f, 0xFFDCE8F3, 1.5f, c));
+                : shapeStroke(WHITE, h / 2f, 0xFFDCEAF9, 1.5f, c));
         b.setClickable(true);
         b.setFocusable(true);
         b.setMinHeight(dp(c, h));
