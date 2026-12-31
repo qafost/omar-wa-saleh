@@ -23,13 +23,18 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".MainActivity" android:exported="false"/>
         <activity android:name=".CustomersActivity" android:exported="false"/>
         <activity android:name=".ProductsActivity" android:exported="false"/>
+        <activity android:name=".DayCloseActivity" android:exported="false"/>
         <activity android:name=".CustomerActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".AddItemsActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize"/>
+        <provider
+            android:name=".FilesProvider"
+            android:authorities="com.omaran.saleh.files"
+            android:exported="false"
+            android:grantUriPermissions="true"/>
         <provider
             android:name=".ApkProvider"
             android:authorities="com.omaran.saleh.apk"

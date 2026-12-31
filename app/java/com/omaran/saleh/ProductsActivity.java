@@ -4,110 +4,110 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.List;
 
-import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
-/** The shop catalogue: name and price at the same weight, tap to edit. */
+/** Products: name, price and an optional wholesale price. */
 public class ProductsActivity extends Activity {
 
+    private LinearLayout column;
     private LinearLayout list;
-    private TextView subtitle;
+    private TextView sub;
     private String query = "";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
-        LinearLayout page = T.col(this);
-        page.setBackgroundColor(T.BG);
+        column = T.col(this);
+        column.setBackgroundColor(T.BG);
+        column.addView(W.header(this, false), T.fullWrap());
 
-        page.addView(W.topBar(this, "المنتجات", W.addButton(this, new Runnable() {
-            @Override public void run() { newProduct(); }
-        })), T.fullWrap());
+        TextView add = W.addChip(this, "منتج جديد", true, new Runnable() {
+            @Override public void run() {
+                Dlg.product(ProductsActivity.this, null, new Dlg.Done() {
+                    @Override public void run() { fill(); }
+                });
+            }
+        });
+        column.addView(W.titleBlock(this, "المنتجات", " ", add), T.fullWrap());
+        sub = (TextView) ((LinearLayout) ((LinearLayout) column.getChildAt(1)).getChildAt(0)).getChildAt(1);
 
-        LinearLayout body = T.col(this);
-        T.pad(body, this, 20, 0, 20, 0);
-        page.addView(body, T.fullWrap());
-
-        LinearLayout search = W.searchField(this, "دوّر على منتج", new W.OnText() {
+        LinearLayout search = W.searchField(this, "دور على منتج", new W.OnText() {
             @Override public void onText(String s) { query = s; fill(); }
         });
         LinearLayout.LayoutParams slp = T.fullWrap();
-        slp.topMargin = T.dp(this, 16);
-        body.addView(search, slp);
+        slp.topMargin = T.dp(this, 14);
+        slp.setMarginStart(T.dp(this, 20));
+        slp.setMarginEnd(T.dp(this, 20));
+        column.addView(search, slp);
 
-        subtitle = T.reg(this, "", 12, T.MUTED);
-        LinearLayout.LayoutParams stlp = T.fullWrap();
-        stlp.topMargin = T.dp(this, 18);
-        body.addView(subtitle, stlp);
-
-        ScrollView sv = new ScrollView(this);
-        sv.setFillViewport(true);
-        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         list = T.col(this);
-        T.pad(list, this, 20, 6, 20, 0);
-        sv.addView(list, new ViewGroup.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
-        page.addView(sv, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f));
+        T.pad(list, this, 20, 8, 20, 0);
+        column.addView(list, T.fullWrap());
+        W.barRoom(this, column);
 
-        W.barRoom(this, list);
-
-        setContentView(W.page(this, page, W.TAB_PRODUCTS, new Runnable() {
+        setContentView(W.page(this, column, W.TAB_PRODUCTS, new Runnable() {
             @Override public void run() {
-                Dlg.pickCustomer(ProductsActivity.this, "إضافة على عميل", Dlg.PICK_FLOW, null);
+                Dlg.pickCustomer(ProductsActivity.this, "إضافة على عميل", Dlg.PICK_FLOW, new Dlg.Done() {
+                    @Override public void run() { fill(); }
+                });
             }
         }));
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
         fill();
     }
 
-    @Override protected void onResume() { super.onResume(); fill(); }
-
-    private void newProduct() {
-        Dlg.product(this, null, new Dlg.Done() {
-            @Override public void run() { fill(); }
-        });
-    }
-
     private void fill() {
-        if (list == null) return;
-        list.removeAllViews();
         List<Db.Product> items = Db.get(this).products(query);
-        if (subtitle != null) {
-            subtitle.setText(query.isEmpty() ? items.size() + " منتج بالسعر" : items.size() + " نتيجة");
-        }
+        sub.setText(Ui.plural(items.size(), "منتج واحد", "منتجين", "%d منتجات") + " · الجملة اختيارية");
+
+        list.removeAllViews();
         if (items.isEmpty()) {
-            list.addView(W.emptyCard(this, query.isEmpty()
-                    ? "مفيش منتجات لسه.\nدوس على الزرار اللي فوق وضيف أول منتج بالسعر."
+            list.addView(W.emptyCard(this, query.trim().isEmpty()
+                    ? "مفيش منتجات لسه.\nدوس «+ منتج جديد»."
                     : "مفيش منتج بالاسم ده."), T.fullWrap());
             return;
         }
         for (int i = 0; i < items.size(); i++) {
-            list.addView(row(items.get(i)), T.fullWrap());
-            list.addView(T.hairline(this));
+            final Db.Product p = items.get(i);
+            if (i > 0) list.addView(T.hairline(this));
+            list.addView(row(p), T.fullWrap());
         }
     }
 
     private View row(final Db.Product p) {
         LinearLayout row = T.row(this);
-        T.pad(row, this, 2, 16, 2, 16);
+        T.pad(row, this, 0, 14, 0, 14);
+        row.setClickable(true);
 
-        TextView name = T.semi(this, p.name, 18, T.INK);
-        name.setMaxLines(2);
-        row.addView(name, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f));
+        LinearLayout tx = T.col(this);
+        row.addView(tx, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f));
+        TextView name = T.semi(this, p.name, 14.5f, T.INK);
+        W.ellipsize(name);
+        tx.addView(name, T.fullWrap());
+        if (p.wholesale > 0) {
+            LinearLayout.LayoutParams wlp = T.wrap();
+            wlp.topMargin = T.dp(this, 3);
+            tx.addView(T.reg(this, "الجملة " + Ui.money(p.wholesale) + " ج.م", 11, T.MUTED2), wlp);
+        }
 
         LinearLayout amt = T.row(this);
         amt.setGravity(Gravity.BOTTOM);
-        row.addView(amt, T.wrap());
-        amt.addView(T.semi(this, Ui.money(p.price), 18, T.DARK), T.wrap());
-        TextView cur = T.semi(this, "ج.م", 12, T.MUTED);
+        LinearLayout.LayoutParams alp = T.wrap();
+        alp.setMarginStart(T.dp(this, 10));
+        row.addView(amt, alp);
+        amt.addView(T.bold(this, Ui.money(p.price), 17, T.INK), T.wrap());
+        TextView cur = T.semi(this, "ج.م", 10, T.MUTED);
         LinearLayout.LayoutParams cl = T.wrap();
-        cl.setMarginStart(T.dp(this, 4));
+        cl.setMarginStart(T.dp(this, 3));
         amt.addView(cur, cl);
 
         T.onClick(row, new Runnable() {
@@ -118,5 +118,9 @@ public class ProductsActivity extends Activity {
             }
         });
         return row;
+    }
+
+    @Override public void onBackPressed() {
+        moveTaskToBack(true);
     }
 }

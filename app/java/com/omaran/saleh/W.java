@@ -16,15 +16,14 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** Shared widgets: the shell with the bottom bar, search field, headers and empty states. */
+/** Shared widgets: the shell with the bottom bar, headers, search field and empty states. */
 public final class W {
 
     public interface OnText { void onText(String s); }
 
-    public static final int TAB_HOME = 0;
-    public static final int TAB_CUSTOMERS = 1;
-    public static final int TAB_PRODUCTS = 2;
-    public static final int TAB_MORE = 3;
+    public static final int TAB_CUSTOMERS = 0;
+    public static final int TAB_PRODUCTS = 1;
+    public static final int TAB_DAYCLOSE = 2;
 
     /** Space the scrolling content leaves for the floating bar. */
     public static final float BAR_ROOM = 112f;
@@ -39,18 +38,9 @@ public final class W {
         return iv;
     }
 
-    public static ImageView logo(android.content.Context c, float heightDp) {
-        ImageView iv = new ImageView(c);
-        iv.setImageResource(R.drawable.logo_sky_hdr);
-        iv.setAdjustViewBounds(true);
-        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        iv.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, T.dp(c, heightDp)));
-        return iv;
-    }
-
     // ---------- shell ----------
 
-    /** Wraps a screen with the floating bottom bar and the separate round button. */
+    /** Wraps a screen with the floating three-tab bar and the separate round button. */
     public static View shell(final Activity a, View content, int activeTab, final Runnable onFab) {
         FrameLayout root = new FrameLayout(a);
         root.setBackgroundColor(T.BG);
@@ -58,7 +48,7 @@ public final class W {
 
         FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, T.dp(a, 68));
         navLp.gravity = Gravity.BOTTOM;
-        navLp.leftMargin = T.dp(a, 94);
+        navLp.leftMargin = T.dp(a, onFab == null ? 16 : 94);
         navLp.rightMargin = T.dp(a, 16);
         navLp.bottomMargin = T.dp(a, 20);
         root.addView(navBar(a, activeTab), navLp);
@@ -70,6 +60,7 @@ public final class W {
             fab.setBackground(T.circle(T.PRIMARY, a));
             fab.setPadding(T.dp(a, 18), T.dp(a, 18), T.dp(a, 18), T.dp(a, 18));
             fab.setClickable(true);
+            fab.setContentDescription("إضافة على عميل");
             T.onClick(fab, onFab);
             FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(T.dp(a, 62), T.dp(a, 62));
             flp.gravity = Gravity.BOTTOM | Gravity.LEFT;
@@ -84,11 +75,9 @@ public final class W {
         LinearLayout bar = T.row(a);
         bar.setBackground(T.shapeStroke(T.WHITE, 34, T.LINE2, 1, a));
         bar.setPadding(T.dp(a, 4), 0, T.dp(a, 4), 0);
-
-        bar.addView(tab(a, TAB_HOME, R.drawable.ic_home, "الرئيسية", active == TAB_HOME));
         bar.addView(tab(a, TAB_CUSTOMERS, R.drawable.ic_users, "العملاء", active == TAB_CUSTOMERS));
         bar.addView(tab(a, TAB_PRODUCTS, R.drawable.ic_box, "المنتجات", active == TAB_PRODUCTS));
-        bar.addView(tab(a, TAB_MORE, R.drawable.ic_more, "المزيد", active == TAB_MORE));
+        bar.addView(tab(a, TAB_DAYCLOSE, R.drawable.ic_receipt, "تقفيل اليومية", active == TAB_DAYCLOSE));
         return bar;
     }
 
@@ -99,10 +88,9 @@ public final class W {
 
         LinearLayout cir = T.col(a);
         cir.setGravity(Gravity.CENTER);
-        cir.setBackground(T.circle(on ? T.TAB_BG : 0x00000000, a));
-        cir.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 34), T.dp(a, 34)));
-        ImageView ic = icon(a, res, on ? T.DARK : T.MUTED2, 20);
-        cir.addView(ic);
+        cir.setBackground(T.shape(on ? T.TAB_BG : 0x00000000, 17, a));
+        cir.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 44), T.dp(a, 30)));
+        cir.addView(icon(a, res, on ? T.DARK : T.MUTED2, 20));
         item.addView(cir);
 
         TextView t = T.semi(a, label, 9.5f, on ? T.DARK : T.MUTED2);
@@ -112,9 +100,8 @@ public final class W {
 
         T.onClick(item, new Runnable() {
             @Override public void run() {
-                if (id == TAB_MORE) { Dlg.more(a); return; }
-                Class<?> target = id == TAB_HOME ? MainActivity.class
-                        : id == TAB_CUSTOMERS ? CustomersActivity.class : ProductsActivity.class;
+                Class<?> target = id == TAB_CUSTOMERS ? CustomersActivity.class
+                        : id == TAB_PRODUCTS ? ProductsActivity.class : DayCloseActivity.class;
                 if (a.getClass() == target) return;
                 Intent i = new Intent(a, target);
                 i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
@@ -142,60 +129,83 @@ public final class W {
 
     // ---------- headers ----------
 
-    /** Small header for the home screen: the name on the right, a greeting on the left. */
-    public static LinearLayout homeHeader(Activity a, String greeting) {
-        LinearLayout head = T.row(a);
-        T.pad(head, a, 24, 22, 24, 0);
-        head.addView(logo(a, 34));
-        head.addView(T.flex(a));
-        head.addView(T.med(a, greeting, 13, T.MUTED), T.wrap());
-        return head;
+    /** Top bar: the shop name with the settings button, or a back button on inner screens. */
+    public static LinearLayout header(final Activity a, boolean back) {
+        LinearLayout bar = T.row(a);
+        T.pad(bar, a, 20, 14, 20, 0);
+        bar.setMinimumHeight(T.dp(a, 46));
+
+        if (back) {
+            bar.addView(T.flex(a));
+            ImageView b = new ImageView(a);
+            b.setImageResource(R.drawable.ic_back);
+            b.setColorFilter(T.INK, PorterDuff.Mode.SRC_IN);
+            b.setBackground(T.shape(T.SOFT2, 12, a));
+            b.setPadding(T.dp(a, 10), T.dp(a, 10), T.dp(a, 10), T.dp(a, 10));
+            b.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 38), T.dp(a, 38)));
+            b.setClickable(true);
+            b.setContentDescription("رجوع");
+            T.onClick(b, new Runnable() { @Override public void run() { a.finish(); } });
+            bar.addView(b);
+            return bar;
+        }
+
+        bar.addView(T.semi(a, Prefs.shop(a), 14, 0xFF5B9BCB), T.wrap());
+        bar.addView(T.flex(a));
+        ImageView gear = new ImageView(a);
+        gear.setImageResource(R.drawable.ic_settings);
+        gear.setColorFilter(T.DARK, PorterDuff.Mode.SRC_IN);
+        gear.setBackground(T.shape(T.SOFT2, 12, a));
+        gear.setPadding(T.dp(a, 9), T.dp(a, 9), T.dp(a, 9), T.dp(a, 9));
+        gear.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 38), T.dp(a, 38)));
+        gear.setClickable(true);
+        gear.setContentDescription("الإعدادات");
+        T.onClick(gear, new Runnable() { @Override public void run() { Dlg.settings(a); } });
+        bar.addView(gear);
+        return bar;
     }
 
-    /** Header for inner screens: round back button, title, optional trailing action. */
-    public static LinearLayout topBar(final Activity a, String title, View trailing) {
-        LinearLayout head = T.row(a);
-        T.pad(head, a, 20, 20, 20, 0);
+    /** Screen title, a small line under it and an optional action on the far side. */
+    public static LinearLayout titleBlock(android.content.Context c, String title, String sub, View action) {
+        LinearLayout row = T.row(c);
+        T.pad(row, c, 20, 10, 20, 0);
 
-        ImageView back = new ImageView(a);
-        back.setImageResource(R.drawable.ic_back);
-        back.setColorFilter(T.INK, PorterDuff.Mode.SRC_IN);
-        back.setBackground(T.circle(T.SOFT, a));
-        back.setPadding(T.dp(a, 10), T.dp(a, 10), T.dp(a, 10), T.dp(a, 10));
-        back.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 36), T.dp(a, 36)));
-        back.setClickable(true);
-        T.onClick(back, new Runnable() { @Override public void run() { a.finish(); } });
-        head.addView(back);
-
-        TextView t = T.semi(a, title, 17, T.INK);
-        LinearLayout.LayoutParams tlp = T.wrap();
-        tlp.setMarginStart(T.dp(a, 12));
-        head.addView(t, tlp);
-
-        head.addView(T.flex(a));
-        if (trailing != null) head.addView(trailing);
-        return head;
+        LinearLayout tx = T.col(c);
+        row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView t = T.bold(c, title, 25, T.INK);
+        t.setLetterSpacing(-0.03f);
+        tx.addView(t, T.wrap());
+        if (sub != null) {
+            TextView s = T.med(c, sub, 11.5f, T.MUTED);
+            LinearLayout.LayoutParams slp = T.wrap();
+            slp.topMargin = T.dp(c, 4);
+            tx.addView(s, slp);
+        }
+        if (action != null) {
+            LinearLayout.LayoutParams alp = T.wrap();
+            alp.setMarginStart(T.dp(c, 10));
+            row.addView(action, alp);
+        }
+        return row;
     }
 
-    /** Round primary button with a plus, used to add a customer or a product. */
-    public static View addButton(Activity a, Runnable r) {
-        ImageView iv = new ImageView(a);
-        iv.setImageResource(R.drawable.ic_plus);
-        iv.setColorFilter(T.WHITE, PorterDuff.Mode.SRC_IN);
-        iv.setBackground(T.circle(T.PRIMARY, a));
-        iv.setPadding(T.dp(a, 11), T.dp(a, 11), T.dp(a, 11), T.dp(a, 11));
-        iv.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 38), T.dp(a, 38)));
-        iv.setClickable(true);
-        T.onClick(iv, r);
-        return iv;
+    /** Small pill action: "+ عميل جديد" or "+ منتج جديد". */
+    public static TextView addChip(android.content.Context c, String label, boolean filled, Runnable r) {
+        TextView b = T.semi(c, "+ " + label, 12.5f, filled ? T.WHITE : T.DARK);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(filled ? T.shape(T.PRIMARY, 18, c) : T.shape(T.TAB_BG, 18, c));
+        T.pad(b, c, 14, 9, 14, 9);
+        b.setClickable(true);
+        if (r != null) T.onClick(b, r);
+        return b;
     }
 
     // ---------- pieces ----------
 
     public static LinearLayout searchField(android.content.Context c, String hint, final OnText cb) {
         LinearLayout box = T.row(c);
-        box.setBackground(T.shape(T.SOFT, 23, c));
-        T.pad(box, c, 16, 0, 16, 0);
+        box.setBackground(T.shape(T.SOFT, 16, c));
+        T.pad(box, c, 14, 0, 14, 0);
         box.setMinimumHeight(T.dp(c, 46));
         box.addView(icon(c, R.drawable.ic_search, T.MUTED2, 16));
 
@@ -230,20 +240,6 @@ public final class W {
             }
         });
         return box;
-    }
-
-    /** Section title with an optional link on the far side. */
-    public static LinearLayout section(android.content.Context c, String title, String link, Runnable onLink) {
-        LinearLayout row = T.row(c);
-        row.addView(T.semi(c, title, 15.5f, T.INK), T.wrap());
-        row.addView(T.flex(c));
-        if (link != null) {
-            TextView l = T.semi(c, link, 11.5f, T.PRIMARY);
-            l.setPadding(T.dp(c, 6), T.dp(c, 4), T.dp(c, 6), T.dp(c, 4));
-            if (onLink != null) { l.setClickable(true); T.onClick(l, onLink); }
-            row.addView(l, T.wrap());
-        }
-        return row;
     }
 
     public static LinearLayout emptyCard(android.content.Context c, String text) {

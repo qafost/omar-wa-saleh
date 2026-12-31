@@ -7,13 +7,19 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Local, offline database: products, customers and the ledger entries. */
 public class Db extends SQLiteOpenHelper {
 
     public static final String KIND_ITEM = "item";
     public static final String KIND_PAY = "pay";
+    public static final String KIND_NOTE = "note";
+
+    private static final int VERSION = 2;
 
     private static Db instance;
 
@@ -23,7 +29,7 @@ public class Db extends SQLiteOpenHelper {
     }
 
     private Db(Context c) {
-        super(c, "omar.db", null, 1);
+        super(c, "omar.db", null, VERSION);
     }
 
     @Override
@@ -32,6 +38,7 @@ public class Db extends SQLiteOpenHelper {
                 "_id INTEGER PRIMARY KEY AUTOINCREMENT," +
                 "name TEXT NOT NULL," +
                 "price INTEGER NOT NULL DEFAULT 0," +
+                "wholesale_price INTEGER NOT NULL DEFAULT 0," +
                 "created_at INTEGER)");
         db.execSQL("CREATE TABLE customers(" +
                 "_id INTEGER PRIMARY KEY AUTOINCREMENT," +
@@ -46,13 +53,18 @@ public class Db extends SQLiteOpenHelper {
                 "qty INTEGER NOT NULL DEFAULT 1," +
                 "unit_price INTEGER NOT NULL DEFAULT 0," +
                 "amount INTEGER NOT NULL DEFAULT 0," +
+                "note TEXT," +
                 "ts INTEGER)");
         db.execSQL("CREATE INDEX idx_entries_customer ON entries(customer_id)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // v1 — nothing to migrate yet
+        // v1 -> v2: wholesale price on products, free note on entries. Nothing is dropped.
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE products ADD COLUMN wholesale_price INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE entries ADD COLUMN note TEXT");
+        }
     }
 
     // ---------- models ----------
@@ -61,6 +73,7 @@ public class Db extends SQLiteOpenHelper {
         public long id;
         public String name;
         public long price;
+        public long wholesale;
     }
 
     public static class Customer {
@@ -68,16 +81,31 @@ public class Db extends SQLiteOpenHelper {
         public String name;
         public long due;
         public long lastAt;
+        public long firstDueAt;
+        public int days;
     }
 
     public static class Entry {
         public long id;
         public String kind;
         public String name;
+        public String note;
         public int qty;
         public long unitPrice;
         public long amount;
         public long ts;
+    }
+
+    /** One line of the day-close screen: what a customer took that day. */
+    public static class DayRow {
+        public long customerId;
+        public String customer;
+        public String items;
+        public long firstTs;
+        public long total;
+        public long paid;
+        public long due;
+        public String note;
     }
 
     // ---------- products ----------
@@ -87,10 +115,11 @@ public class Db extends SQLiteOpenHelper {
         String q = query == null ? "" : query.trim();
         Cursor c;
         if (q.isEmpty()) {
-            c = getReadableDatabase().rawQuery("SELECT _id,name,price FROM products ORDER BY name COLLATE NOCASE", null);
+            c = getReadableDatabase().rawQuery(
+                    "SELECT _id,name,price,IFNULL(wholesale_price,0) FROM products ORDER BY _id ASC", null);
         } else {
             c = getReadableDatabase().rawQuery(
-                    "SELECT _id,name,price FROM products WHERE name LIKE ? ORDER BY name COLLATE NOCASE",
+                    "SELECT _id,name,price,IFNULL(wholesale_price,0) FROM products WHERE name LIKE ? ORDER BY _id ASC",
                     new String[]{"%" + q + "%"});
         }
         while (c.moveToNext()) {
@@ -98,6 +127,7 @@ public class Db extends SQLiteOpenHelper {
             p.id = c.getLong(0);
             p.name = c.getString(1);
             p.price = c.getLong(2);
+            p.wholesale = c.getLong(3);
             out.add(p);
         }
         c.close();
@@ -112,17 +142,27 @@ public class Db extends SQLiteOpenHelper {
     }
 
     public long addProduct(String name, long price) {
+        return addProduct(name, price, 0);
+    }
+
+    public long addProduct(String name, long price, long wholesale) {
         ContentValues v = new ContentValues();
         v.put("name", name);
         v.put("price", price);
+        v.put("wholesale_price", wholesale);
         v.put("created_at", System.currentTimeMillis());
         return getWritableDatabase().insert("products", null, v);
     }
 
     public void updateProduct(long id, String name, long price) {
+        updateProduct(id, name, price, 0);
+    }
+
+    public void updateProduct(long id, String name, long price, long wholesale) {
         ContentValues v = new ContentValues();
         v.put("name", name);
         v.put("price", price);
+        v.put("wholesale_price", wholesale);
         getWritableDatabase().update("products", v, "_id=?", new String[]{String.valueOf(id)});
     }
 
@@ -141,10 +181,10 @@ public class Db extends SQLiteOpenHelper {
                 "SELECT c._id, c.name," +
                         " IFNULL(SUM(CASE WHEN e.kind='" + KIND_ITEM + "' THEN e.amount ELSE 0 END),0) AS total," +
                         " IFNULL(SUM(CASE WHEN e.kind='" + KIND_PAY + "' THEN e.amount ELSE 0 END),0) AS paid," +
-                        " IFNULL(MAX(e.ts), c.created_at) AS last" +
+                        " IFNULL(MAX(CASE WHEN e.kind<>'" + KIND_NOTE + "' THEN e.ts END), c.created_at) AS last" +
                         " FROM customers c LEFT JOIN entries e ON e.customer_id=c._id" +
                         where +
-                        " GROUP BY c._id ORDER BY last DESC", args);
+                        " GROUP BY c._id ORDER BY last DESC, c._id DESC", args);
         while (c.moveToNext()) {
             Customer cu = new Customer();
             cu.id = c.getLong(0);
@@ -154,7 +194,45 @@ public class Db extends SQLiteOpenHelper {
             out.add(cu);
         }
         c.close();
+        applyDebtStart(out);
         return out;
+    }
+
+    /** When each customer's still-unpaid debt started, so the app can count the days by itself. */
+    private void applyDebtStart(List<Customer> list) {
+        if (list.isEmpty()) return;
+        Map<Long, Customer> byId = new HashMap<>();
+        for (Customer cu : list) byId.put(cu.id, cu);
+
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT customer_id, kind, amount, ts FROM entries WHERE kind<>'" + KIND_NOTE + "' ORDER BY ts ASC, _id ASC", null);
+        Map<Long, Long> running = new HashMap<>();
+        Map<Long, Long> first = new HashMap<>();
+        while (c.moveToNext()) {
+            long id = c.getLong(0);
+            if (!byId.containsKey(id)) continue;
+            String kind = c.getString(1);
+            long amount = c.getLong(2);
+            long ts = c.getLong(3);
+            Long r = running.get(id);
+            long bal = r == null ? 0 : r;
+            if (KIND_ITEM.equals(kind)) {
+                bal += amount;
+                if (bal > 0 && !first.containsKey(id)) first.put(id, ts);
+            } else if (KIND_PAY.equals(kind)) {
+                bal -= amount;
+                if (bal <= 0) first.remove(id);
+            }
+            running.put(id, bal);
+        }
+        c.close();
+
+        long today = Ui.dayStart(System.currentTimeMillis());
+        for (Customer cu : list) {
+            Long f = first.get(cu.id);
+            cu.firstDueAt = f == null ? 0 : f;
+            cu.days = f == null ? 0 : (int) Math.max(0, (today - Ui.dayStart(f)) / (24L * 60L * 60L * 1000L));
+        }
     }
 
     public Customer customer(long id) {
@@ -191,10 +269,17 @@ public class Db extends SQLiteOpenHelper {
 
     public long totalDue() {
         Cursor c = getReadableDatabase().rawQuery(
-                "SELECT IFNULL(SUM(CASE WHEN kind='" + KIND_ITEM + "' THEN amount ELSE -amount END),0) FROM entries", null);
+                "SELECT IFNULL(SUM(CASE WHEN kind='" + KIND_ITEM + "' THEN amount WHEN kind='" + KIND_PAY + "' THEN -amount ELSE 0 END),0) FROM entries", null);
         long v = c.moveToFirst() ? c.getLong(0) : 0;
         c.close();
         return v;
+    }
+
+    public int customerCount() {
+        Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM customers", null);
+        int n = c.moveToFirst() ? c.getInt(0) : 0;
+        c.close();
+        return n;
     }
 
     // ---------- ledger ----------
@@ -202,7 +287,7 @@ public class Db extends SQLiteOpenHelper {
     public List<Entry> entries(long customerId) {
         List<Entry> out = new ArrayList<>();
         Cursor c = getReadableDatabase().rawQuery(
-                "SELECT _id,kind,name,qty,unit_price,amount,ts FROM entries WHERE customer_id=? ORDER BY ts DESC, _id DESC",
+                "SELECT _id,kind,name,qty,unit_price,amount,ts,note FROM entries WHERE customer_id=? ORDER BY ts DESC, _id DESC",
                 new String[]{String.valueOf(customerId)});
         while (c.moveToNext()) {
             Entry e = new Entry();
@@ -213,6 +298,7 @@ public class Db extends SQLiteOpenHelper {
             e.unitPrice = c.getLong(4);
             e.amount = c.getLong(5);
             e.ts = c.getLong(6);
+            e.note = c.getString(7);
             out.add(e);
         }
         c.close();
@@ -267,6 +353,163 @@ public class Db extends SQLiteOpenHelper {
         getWritableDatabase().insert("entries", null, v);
     }
 
+    /** One note per customer per day: writing again the same day replaces it. */
+    public void setNote(long customerId, long ts, String text) {
+        SQLiteDatabase db = getWritableDatabase();
+        long start = Ui.dayStart(ts);
+        long end = start + 24L * 60L * 60L * 1000L;
+        ContentValues v = new ContentValues();
+        v.put("note", text);
+        int n = db.update("entries", v,
+                "customer_id=? AND kind=? AND ts>=? AND ts<?",
+                new String[]{String.valueOf(customerId), KIND_NOTE, String.valueOf(start), String.valueOf(end)});
+        if (n > 0) return;
+        ContentValues ins = new ContentValues();
+        ins.put("customer_id", customerId);
+        ins.put("kind", KIND_NOTE);
+        ins.put("name", "");
+        ins.put("qty", 1);
+        ins.put("unit_price", 0);
+        ins.put("amount", 0);
+        ins.put("note", text);
+        ins.put("ts", ts);
+        db.insert("entries", null, ins);
+    }
+
+    public void deleteEntry(long entryId) {
+        getWritableDatabase().delete("entries", "_id=?", new String[]{String.valueOf(entryId)});
+    }
+
+    // ---------- day close ----------
+
+    public List<DayRow> dayClose(long start, long end) {
+        Map<Long, DayRow> rows = new HashMap<>();
+        List<DayRow> order = new ArrayList<>();
+
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT e.customer_id, cu.name, e.kind, e.name, e.qty, e.amount, e.ts, e.note" +
+                        " FROM entries e JOIN customers cu ON cu._id=e.customer_id" +
+                        " WHERE e.ts>=? AND e.ts<? ORDER BY e.ts ASC, e._id ASC",
+                new String[]{String.valueOf(start), String.valueOf(end)});
+        while (c.moveToNext()) {
+            long id = c.getLong(0);
+            DayRow r = rows.get(id);
+            if (r == null) {
+                r = new DayRow();
+                r.customerId = id;
+                r.customer = c.getString(1);
+                rows.put(id, r);
+                order.add(r);
+            }
+            String kind = c.getString(2);
+            String name = c.getString(3);
+            int qty = c.getInt(4);
+            long amount = c.getLong(5);
+            long ts = c.getLong(6);
+            String note = c.getString(7);
+            if (KIND_ITEM.equals(kind)) {
+                String bit = (name == null ? "" : name) + (qty > 1 ? " × " + qty : "");
+                r.items = r.items == null ? bit : r.items + "، " + bit;
+                r.total += amount;
+                if (r.firstTs == 0) r.firstTs = ts;
+            } else if (KIND_PAY.equals(kind)) {
+                r.paid += amount;
+                if (r.firstTs == 0) r.firstTs = ts;
+            } else if (KIND_NOTE.equals(kind)) {
+                r.note = note;
+            }
+        }
+        c.close();
+
+        for (DayRow r : order) {
+            Cursor t = getReadableDatabase().rawQuery(
+                    "SELECT IFNULL(SUM(CASE WHEN kind='" + KIND_ITEM + "' THEN amount WHEN kind='" + KIND_PAY + "' THEN -amount ELSE 0 END),0)" +
+                            " FROM entries WHERE customer_id=?", new String[]{String.valueOf(r.customerId)});
+            r.due = t.moveToFirst() ? t.getLong(0) : 0;
+            t.close();
+        }
+        return order;
+    }
+
+    /** Totals for one day: what was taken, what was collected, what is still open. */
+    public long[] dayTotals(long start, long end) {
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT IFNULL(SUM(CASE WHEN kind='" + KIND_ITEM + "' THEN amount ELSE 0 END),0)," +
+                        " IFNULL(SUM(CASE WHEN kind='" + KIND_PAY + "' THEN amount ELSE 0 END),0)" +
+                        " FROM entries WHERE ts>=? AND ts<?",
+                new String[]{String.valueOf(start), String.valueOf(end)});
+        long taken = 0, paid = 0;
+        if (c.moveToFirst()) { taken = c.getLong(0); paid = c.getLong(1); }
+        c.close();
+        return new long[]{taken, paid};
+    }
+
+    public List<Entry> entriesOn(long customerId, long start, long end) {
+        List<Entry> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id,kind,name,qty,unit_price,amount,ts,note FROM entries WHERE customer_id=? AND ts>=? AND ts<?" +
+                        " ORDER BY ts DESC, _id DESC",
+                new String[]{String.valueOf(customerId), String.valueOf(start), String.valueOf(end)});
+        while (c.moveToNext()) {
+            Entry e = new Entry();
+            e.id = c.getLong(0);
+            e.kind = c.getString(1);
+            e.name = c.getString(2);
+            e.qty = c.getInt(3);
+            e.unitPrice = c.getLong(4);
+            e.amount = c.getLong(5);
+            e.ts = c.getLong(6);
+            e.note = c.getString(7);
+            out.add(e);
+        }
+        c.close();
+        return out;
+    }
+
+    // ---------- backup ----------
+
+    /** Whole ledger as CSV, ready to share. */
+    public String csv() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("النوع,العميل,الصنف,الكمية,سعر الوحدة,الإجمالي,التاريخ,الوقت,ملاحظة\n");
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT e.kind, cu.name, e.name, e.qty, e.unit_price, e.amount, e.ts, e.note" +
+                        " FROM entries e JOIN customers cu ON cu._id=e.customer_id ORDER BY e.ts ASC, e._id ASC", null);
+        while (c.moveToNext()) {
+            String kind = c.getString(0);
+            String label = KIND_ITEM.equals(kind) ? "خد" : KIND_PAY.equals(kind) ? "دفع" : "ملاحظة";
+            long ts = c.getLong(6);
+            sb.append(csvCell(label)).append(',')
+                    .append(csvCell(c.getString(1))).append(',')
+                    .append(csvCell(c.getString(2))).append(',')
+                    .append(c.getInt(3)).append(',')
+                    .append(Ui.money(c.getLong(4))).append(',')
+                    .append(Ui.money(c.getLong(5))).append(',')
+                    .append(Ui.date(ts)).append(',')
+                    .append(Ui.time(ts)).append(',')
+                    .append(csvCell(c.getString(7))).append('\n');
+        }
+        c.close();
+        sb.append('\n').append("العميل,الفاضل عليه\n");
+        for (Customer cu : customers("")) {
+            sb.append(csvCell(cu.name)).append(',').append(Ui.money(cu.due)).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String csvCell(String s) {
+        if (s == null) return "";
+        String v = s.replace("\"", "\"\"");
+        if (v.indexOf(',') >= 0 || v.indexOf('\n') >= 0) v = "\"" + v + "\"";
+        return v;
+    }
+
+    public void wipe() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("entries", null, null);
+        db.delete("customers", null, null);
+        db.delete("products", null, null);
+    }
 
     public static class Recent {
         public String name;
@@ -274,13 +517,6 @@ public class Db extends SQLiteOpenHelper {
         public String kind;
         public long amount;
         public long ts;
-    }
-
-    public int customerCount() {
-        Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM customers", null);
-        int n = c.moveToFirst() ? c.getInt(0) : 0;
-        c.close();
-        return n;
     }
 
     public List<Recent> recent(int limit) {
@@ -302,7 +538,10 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
-    public void deleteEntry(long entryId) {
-        getWritableDatabase().delete("entries", "_id=?", new String[]{String.valueOf(entryId)});
+    /** Unused helper kept for calendar maths in one place. */
+    static Calendar cal(long ts) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ts);
+        return c;
     }
 }

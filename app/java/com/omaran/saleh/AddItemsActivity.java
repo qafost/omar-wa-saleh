@@ -44,10 +44,8 @@ public class AddItemsActivity extends Activity {
         page.setBackgroundColor(T.BG);
 
         LinearLayout head = T.col(this);
-        head.addView(W.topBar(this, customerName + " خد إيه؟", null), T.fullWrap());
-        TextView hint = T.reg(this, "دوس على المنتج يزيد واحد، ودوس على الرقم ينقص", 12, T.MUTED);
-        T.pad(hint, this, 20, 8, 20, 0);
-        head.addView(hint, T.fullWrap());
+        head.addView(W.header(this, true), T.fullWrap());
+        head.addView(W.titleBlock(this, customerName, "خد إيه؟ دوس على المنتج يزيد واحد، ودوس على الرقم ينقص", null), T.fullWrap());
         page.addView(head, T.fullWrap());
 
         LinearLayout body = T.col(this);

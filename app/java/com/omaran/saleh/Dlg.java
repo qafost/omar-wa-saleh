@@ -25,7 +25,7 @@ import java.util.List;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
-/** Bottom sheets: pick a customer, product, name, payment and confirmations. */
+/** Bottom sheets: settings, pick a customer, product, name, payment, note and confirmations. */
 public final class Dlg {
 
     public interface Done { void run(); }
@@ -77,10 +77,6 @@ public final class Dlg {
         return d;
     }
 
-    public static Dialog sheet(Activity a, View content) {
-        return bottom(a, content);
-    }
-
     public static EditText field(Context c, String hint, int inputType, float size, boolean heavy) {
         EditText e = new EditText(c);
         e.setHint(hint);
@@ -109,6 +105,92 @@ public final class Dlg {
         return head;
     }
 
+    private static TextView cancelButton(Activity a, final Dialog d) {
+        TextView cancel = T.semi(a, "إلغاء", 16, T.MUTED);
+        cancel.setGravity(Gravity.CENTER);
+        T.pad(cancel, a, 10, 12, 10, 8);
+        T.onClick(cancel, new Runnable() { @Override public void run() { d.dismiss(); } });
+        return cancel;
+    }
+
+    // ---------- settings ----------
+
+    public static void settings(final Activity a) {
+        LinearLayout box = T.col(a);
+        T.pad(box, a, 20, 0, 20, 24);
+        box.addView(sheetHead(a, "الإعدادات", "آخر نسخة " + Upd.installedName(a)));
+
+        box.addView(sheetRow(a, R.drawable.ic_shop, "اسم المحل", Prefs.shop(a), new Runnable() {
+            @Override public void run() {
+                customerName(a, "اسم المحل", Prefs.shop(a), new TextDone() {
+                    @Override public void run(String name) {
+                        Prefs.setShop(a, name);
+                        a.recreate();
+                    }
+                });
+            }
+        }), rowLp(a, 14));
+
+        box.addView(sheetRow(a, R.drawable.ic_cloud, "النسخة والتحديث", "إنت على " + Upd.installedName(a) + " · دوس للتحقق", new Runnable() {
+            @Override public void run() { Upd.flow(a); }
+        }), rowLp(a, 10));
+
+        box.addView(sheetRow(a, R.drawable.ic_share, "نسخة احتياطية", "ابعت الحساب كله ملف", new Runnable() {
+            @Override public void run() { Exporter.share(a); }
+        }), rowLp(a, 10));
+
+        View danger = sheetRow(a, R.drawable.ic_trash, "مسح كل الداتا", "مش بترجع تاني", new Runnable() {
+            @Override public void run() {
+                confirm(a, "مسح كل الداتا", "هتمسح كل العملاء والمنتجات والحركات. متأكد؟", "امسح كل حاجة", new Done() {
+                    @Override public void run() {
+                        Db.get(a).wipe();
+                        a.recreate();
+                    }
+                });
+            }
+        });
+        box.addView(danger, rowLp(a, 10));
+
+        bottom(a, box);
+    }
+
+    private static LinearLayout.LayoutParams rowLp(Activity a, float top) {
+        LinearLayout.LayoutParams lp = T.fullWrap();
+        lp.topMargin = T.dp(a, top);
+        return lp;
+    }
+
+    private static View sheetRow(Activity a, int iconRes, String label, String sub, final Runnable r) {
+        LinearLayout row = T.row(a);
+        row.setBackground(T.shape(T.SOFT, 18, a));
+        T.pad(row, a, 14, 13, 14, 13);
+        row.setClickable(true);
+
+        ImageView ic = new ImageView(a);
+        ic.setImageResource(iconRes);
+        ic.setColorFilter(T.DARK, PorterDuff.Mode.SRC_IN);
+        ic.setBackground(T.shape(T.WHITE, 12, a));
+        ic.setPadding(T.dp(a, 8), T.dp(a, 8), T.dp(a, 8), T.dp(a, 8));
+        ic.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 36), T.dp(a, 36)));
+        row.addView(ic);
+
+        LinearLayout tx = T.col(a);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f);
+        tlp.setMarginStart(T.dp(a, 12));
+        row.addView(tx, tlp);
+        tx.addView(T.semi(a, label, 14, T.INK), T.wrap());
+        if (sub != null) tx.addView(T.reg(a, sub, 11.5f, T.MUTED), T.wrap());
+
+        ImageView ch = new ImageView(a);
+        ch.setImageResource(R.drawable.ic_chevron);
+        ch.setColorFilter(0xFFC2CBD4, PorterDuff.Mode.SRC_IN);
+        ch.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 16), T.dp(a, 16)));
+        row.addView(ch);
+
+        T.onClick(row, r);
+        return row;
+    }
+
     // ---------- add to a customer (two steps) ----------
 
     public static void pickCustomer(final Activity a, String title, final int mode, final Done after) {
@@ -123,8 +205,7 @@ public final class Dlg {
                                 String title, final int mode, final Done after) {
         holder.removeAllViews();
 
-        LinearLayout head = sheetHead(a, title, "اختر العميل الأول");
-        holder.addView(head, T.fullWrap());
+        holder.addView(sheetHead(a, title, "اختر العميل الأول"), T.fullWrap());
 
         LinearLayout body = T.col(a);
         T.pad(body, a, 20, 0, 20, 20);
@@ -198,10 +279,10 @@ public final class Dlg {
             @Override public void run() {
                 if (mode == PICK_ITEM) {
                     d.dismiss();
-                    openItems(a, cu.id, cu.name, after);
+                    openItems(a, cu.id, cu.name);
                 } else if (mode == PICK_PAY) {
                     d.dismiss();
-                    openPay(a, cu.id, cu.name, after);
+                    openPay(a, cu.id, cu.name);
                 } else {
                     stepTwo(a, d, cu, after);
                 }
@@ -258,7 +339,7 @@ public final class Dlg {
         tklp.topMargin = T.dp(a, 18);
         content.addView(took, tklp);
         T.onClick(took, new Runnable() {
-            @Override public void run() { d.dismiss(); openItems(a, cu.id, cu.name, after); }
+            @Override public void run() { d.dismiss(); openItems(a, cu.id, cu.name); }
         });
 
         TextView pay = T.capsule(a, "دفع", false, 56);
@@ -266,7 +347,7 @@ public final class Dlg {
         pplp.topMargin = T.dp(a, 10);
         content.addView(pay, pplp);
         T.onClick(pay, new Runnable() {
-            @Override public void run() { d.dismiss(); openPay(a, cu.id, cu.name, after); }
+            @Override public void run() { d.dismiss(); openPay(a, cu.id, cu.name); }
         });
 
         T.onClick(change, new Runnable() {
@@ -274,93 +355,20 @@ public final class Dlg {
         });
     }
 
-    private static void openItems(final Activity a, long id, String name, final Done after) {
+    private static void openItems(final Activity a, long id, String name) {
         Intent i = new Intent(a, AddItemsActivity.class);
         i.putExtra("customer_id", id);
         i.putExtra("customer_name", name);
         a.startActivity(i);
     }
 
-    private static void openPay(final Activity a, final long id, String name, final Done after) {
+    private static void openPay(final Activity a, final long id, String name) {
         Db.Customer cu = Db.get(a).customer(id);
         if (cu == null) return;
         long[] t = Db.get(a).totals(id);
         long due = t[0] - t[1];
         if (due <= 0) { toast(a, "مفيش حاجة عليه"); return; }
-        pay(a, cu, due, after);
-    }
-
-    // ---------- more ----------
-
-    public static void more(final Activity a) {
-        LinearLayout box = T.col(a);
-        T.pad(box, a, 20, 0, 20, 24);
-        box.addView(sheetHead(a, "المزيد", null));
-
-        box.addView(moreRow(a, R.drawable.ic_person_add, "عميل جديد", new Runnable() {
-            @Override public void run() {
-                customerName(a, "عميل جديد", null, new TextDone() {
-                    @Override public void run(String name) {
-                        Db.get(a).addCustomer(name);
-                        a.recreate();
-                    }
-                });
-            }
-        }), rowLp(a, 12));
-
-        box.addView(moreRow(a, R.drawable.ic_box, "منتج جديد", new Runnable() {
-            @Override public void run() {
-                product(a, null, new Done() {
-                    @Override public void run() { a.recreate(); }
-                });
-            }
-        }), rowLp(a, 10));
-
-        box.addView(moreRow(a, R.drawable.ic_cloud, "تحقق من التحديث", new Runnable() {
-            @Override public void run() { Upd.flow(a); }
-        }), rowLp(a, 10));
-
-        TextView foot = T.reg(a, "آخر نسخة " + Upd.installedName(a), 11.5f, T.MUTED2);
-        foot.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams flp = T.fullWrap();
-        flp.topMargin = T.dp(a, 18);
-        box.addView(foot, flp);
-
-        bottom(a, box);
-    }
-
-    private static LinearLayout.LayoutParams rowLp(Activity a, float top) {
-        LinearLayout.LayoutParams lp = T.fullWrap();
-        lp.topMargin = T.dp(a, top);
-        return lp;
-    }
-
-    private static View moreRow(Activity a, int iconRes, String label, final Runnable r) {
-        LinearLayout row = T.row(a);
-        row.setBackground(T.shape(T.SOFT, 18, a));
-        T.pad(row, a, 16, 15, 16, 15);
-        row.setClickable(true);
-
-        ImageView ic = new ImageView(a);
-        ic.setImageResource(iconRes);
-        ic.setColorFilter(T.DARK, PorterDuff.Mode.SRC_IN);
-        ic.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 22), T.dp(a, 22)));
-        row.addView(ic);
-
-        TextView t = T.semi(a, label, 14.5f, T.INK);
-        LinearLayout.LayoutParams tlp = T.wrap();
-        tlp.setMarginStart(T.dp(a, 12));
-        row.addView(t, tlp);
-        row.addView(T.flex(a));
-
-        ImageView ch = new ImageView(a);
-        ch.setImageResource(R.drawable.ic_chevron);
-        ch.setColorFilter(0xFFC2CBD4, PorterDuff.Mode.SRC_IN);
-        ch.setLayoutParams(new LinearLayout.LayoutParams(T.dp(a, 16), T.dp(a, 16)));
-        row.addView(ch);
-
-        T.onClick(row, r);
-        return row;
+        pay(a, cu, due, null);
     }
 
     // ---------- product ----------
@@ -383,6 +391,12 @@ public final class Dlg {
         box.addView(price, plp);
         if (edit) { price.setText(Ui.money(p.price)); price.setTypeface(T.med(a)); }
 
+        final EditText whole = field(a, "سعر الجملة (اختياري)", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL, 17, false);
+        LinearLayout.LayoutParams wlp = T.fullWrap();
+        wlp.topMargin = T.dp(a, 10);
+        box.addView(whole, wlp);
+        if (edit && p.wholesale > 0) { whole.setText(Ui.money(p.wholesale)); whole.setTypeface(T.med(a)); }
+
         final Dialog d = bottom(a, box);
 
         TextView save = T.button(a, edit ? "حفظ التعديل" : "حفظ المنتج", T.PRIMARY, T.WHITE);
@@ -393,10 +407,13 @@ public final class Dlg {
             @Override public void run() {
                 String n = name.getText().toString().trim();
                 long pr = Ui.parseMoney(price.getText().toString());
+                String wRaw = whole.getText().toString().trim();
+                long wh = wRaw.isEmpty() ? 0 : Ui.parseMoney(wRaw);
                 if (n.isEmpty()) { toast(a, "اكتب اسم المنتج"); return; }
                 if (pr < 0) { toast(a, "اكتب سعر صح"); return; }
+                if (!wRaw.isEmpty() && wh < 0) { toast(a, "سعر الجملة مش صح"); return; }
                 Db db = Db.get(a);
-                if (edit) db.updateProduct(p.id, n, pr); else db.addProduct(n, pr);
+                if (edit) db.updateProduct(p.id, n, pr, wh); else db.addProduct(n, pr, wh);
                 d.dismiss();
                 if (after != null) after.run();
             }
@@ -404,18 +421,13 @@ public final class Dlg {
 
         LinearLayout.LayoutParams clp = T.fullWrap();
         clp.topMargin = T.dp(a, 10);
-        TextView cancel = T.semi(a, "إلغاء", 16, T.MUTED);
-        cancel.setGravity(Gravity.CENTER);
-        T.pad(cancel, a, 10, 12, 10, 8);
-        box.addView(cancel, clp);
-        T.onClick(cancel, new Runnable() { @Override public void run() { d.dismiss(); } });
+        box.addView(cancelButton(a, d), clp);
 
         if (edit) {
             TextView del = T.semi(a, "امسح المنتج", 15, T.RED);
             del.setGravity(Gravity.CENTER);
             T.pad(del, a, 10, 8, 10, 4);
-            LinearLayout.LayoutParams dlp = T.fullWrap();
-            box.addView(del, dlp);
+            box.addView(del, T.fullWrap());
             T.onClick(del, new Runnable() {
                 @Override public void run() {
                     d.dismiss();
@@ -430,14 +442,14 @@ public final class Dlg {
         }
     }
 
-    // ---------- customer name ----------
+    // ---------- customer name / menu ----------
 
     public static void customerName(final Activity a, String title, String initial, final TextDone after) {
         LinearLayout box = T.col(a);
         T.pad(box, a, 20, 0, 20, 24);
         box.addView(sheetHead(a, title, null));
 
-        final EditText name = field(a, "اسم العميل", InputType.TYPE_CLASS_TEXT, 17, false);
+        final EditText name = field(a, "الاسم", InputType.TYPE_CLASS_TEXT, 17, false);
         LinearLayout.LayoutParams nlp = T.fullWrap();
         nlp.topMargin = T.dp(a, 16);
         box.addView(name, nlp);
@@ -456,7 +468,7 @@ public final class Dlg {
         T.onClick(save, new Runnable() {
             @Override public void run() {
                 String n = name.getText().toString().trim();
-                if (n.isEmpty()) { toast(a, "اكتب اسم العميل"); return; }
+                if (n.isEmpty()) { toast(a, "اكتب الاسم"); return; }
                 d.dismiss();
                 if (after != null) after.run(n);
             }
@@ -464,11 +476,38 @@ public final class Dlg {
 
         LinearLayout.LayoutParams clp = T.fullWrap();
         clp.topMargin = T.dp(a, 10);
-        TextView cancel = T.semi(a, "إلغاء", 16, T.MUTED);
-        cancel.setGravity(Gravity.CENTER);
-        T.pad(cancel, a, 10, 12, 10, 8);
-        box.addView(cancel, clp);
-        T.onClick(cancel, new Runnable() { @Override public void run() { d.dismiss(); } });
+        box.addView(cancelButton(a, d), clp);
+    }
+
+    /** Rename or delete a customer. */
+    public static void customerMenu(final Activity a, final Db.Customer cu, final Done after) {
+        LinearLayout box = T.col(a);
+        T.pad(box, a, 20, 0, 20, 24);
+        box.addView(sheetHead(a, cu.name, "عليه " + Ui.money(cu.due) + " ج.م"));
+
+        box.addView(sheetRow(a, R.drawable.ic_pencil, "تعديل الاسم", null, new Runnable() {
+            @Override public void run() {
+                customerName(a, "اسم العميل", cu.name, new TextDone() {
+                    @Override public void run(String name) {
+                        Db.get(a).renameCustomer(cu.id, name);
+                        if (after != null) after.run();
+                    }
+                });
+            }
+        }), rowLp(a, 14));
+
+        box.addView(sheetRow(a, R.drawable.ic_trash, "امسح العميل", "كل حركاته هتتمسح معاه", new Runnable() {
+            @Override public void run() {
+                confirm(a, "امسح العميل", "أمسح «" + cu.name + "» وكل حركاته؟", "امسح", new Done() {
+                    @Override public void run() {
+                        Db.get(a).deleteCustomer(cu.id);
+                        a.finish();
+                    }
+                });
+            }
+        }), rowLp(a, 10));
+
+        bottom(a, box);
     }
 
     // ---------- payment ----------
@@ -510,7 +549,6 @@ public final class Dlg {
         curlp2.setMarginStart(T.dp(a, 10));
         amtRow.addView(cur, curlp2);
         amount.setText(Ui.money(due));
-        amount.setTypeface(T.bold(a));
         amount.setSelection(amount.getText().length());
         amount.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean has) {
@@ -566,11 +604,7 @@ public final class Dlg {
 
         LinearLayout.LayoutParams clp2 = T.fullWrap();
         clp2.topMargin = T.dp(a, 8);
-        TextView cancel = T.semi(a, "إلغاء", 16, T.MUTED);
-        cancel.setGravity(Gravity.CENTER);
-        T.pad(cancel, a, 10, 12, 10, 8);
-        box.addView(cancel, clp2);
-        T.onClick(cancel, new Runnable() { @Override public void run() { d.dismiss(); } });
+        box.addView(cancelButton(a, d), clp2);
 
         amount.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int cn, int af) {}
@@ -581,6 +615,48 @@ public final class Dlg {
                 else preview.setText(" ");
             }
         });
+    }
+
+    // ---------- note ----------
+
+    public static void note(final Activity a, final long customerId, final long dayTs, String current, final Done after) {
+        LinearLayout box = T.col(a);
+        T.pad(box, a, 20, 0, 20, 24);
+        box.addView(sheetHead(a, "ملاحظة", Ui.dayLabel(dayTs)));
+
+        final EditText text = new EditText(a);
+        text.setHint("اكتب ملاحظة على اليوم ده");
+        text.setHintTextColor(T.MUTED2);
+        text.setTypeface(T.reg(a));
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        text.setTextColor(T.INK);
+        text.setBackground(T.shape(T.SOFT, 16, a));
+        text.setPadding(T.dp(a, 16), T.dp(a, 14), T.dp(a, 16), T.dp(a, 14));
+        text.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        text.setMinLines(2);
+        text.setGravity(Gravity.TOP | Gravity.START);
+        if (current != null) text.setText(current);
+        LinearLayout.LayoutParams tlp = T.fullWrap();
+        tlp.topMargin = T.dp(a, 14);
+        box.addView(text, tlp);
+
+        final Dialog d = bottom(a, box);
+
+        TextView save = T.button(a, "حفظ الملاحظة", T.PRIMARY, T.WHITE);
+        LinearLayout.LayoutParams slp = T.fullWrap();
+        slp.topMargin = T.dp(a, 16);
+        box.addView(save, slp);
+        T.onClick(save, new Runnable() {
+            @Override public void run() {
+                Db.get(a).setNote(customerId, dayTs, text.getText().toString().trim());
+                d.dismiss();
+                if (after != null) after.run();
+            }
+        });
+
+        LinearLayout.LayoutParams clp = T.fullWrap();
+        clp.topMargin = T.dp(a, 8);
+        box.addView(cancelButton(a, d), clp);
     }
 
     // ---------- confirm ----------
@@ -607,10 +683,6 @@ public final class Dlg {
 
         LinearLayout.LayoutParams clp = T.fullWrap();
         clp.topMargin = T.dp(a, 8);
-        TextView cancel = T.semi(a, "إلغاء", 16, T.MUTED);
-        cancel.setGravity(Gravity.CENTER);
-        T.pad(cancel, a, 10, 12, 10, 8);
-        box.addView(cancel, clp);
-        T.onClick(cancel, new Runnable() { @Override public void run() { d.dismiss(); } });
+        box.addView(cancelButton(a, d), clp);
     }
 }

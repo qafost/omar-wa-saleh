@@ -17,6 +17,7 @@ public final class Ui {
         long whole = piasters / 100;
         long frac = Math.abs(piasters % 100);
         if (frac == 0) return String.valueOf(whole);
+        if (frac % 10 == 0) return whole + "." + (frac / 10);
         return whole + "." + (frac < 10 ? "0" + frac : String.valueOf(frac));
     }
 
@@ -48,36 +49,91 @@ public final class Ui {
             "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
     };
 
-    public static String when(long ts) {
-        if (ts <= 0) return "";
-        Calendar now = Calendar.getInstance();
-        Calendar then = Calendar.getInstance();
-        then.setTimeInMillis(ts);
-        if (sameDay(now, then)) return "النهاردة";
-        Calendar y = (Calendar) now.clone();
-        y.add(Calendar.DAY_OF_YEAR, -1);
-        if (sameDay(y, then)) return "امبارح";
-        return then.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[then.get(Calendar.MONTH)];
+    private static final String[] DAYS = {
+            "", "الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"
+    };
+
+    public static final long DAY = 24L * 60L * 60L * 1000L;
+
+    /** First millisecond of the day that holds ts. */
+    public static long dayStart(long ts) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ts);
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
     }
 
+    public static String dayName(long ts) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ts);
+        return DAYS[c.get(Calendar.DAY_OF_WEEK)];
+    }
+
+    /** "31 ديسمبر" */
+    public static String date(long ts) {
+        if (ts <= 0) return "";
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ts);
+        return c.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[c.get(Calendar.MONTH)];
+    }
+
+    /** "2:35 م" */
+    public static String time(long ts) {
+        if (ts <= 0) return "";
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ts);
+        int h = c.get(Calendar.HOUR_OF_DAY);
+        int m = c.get(Calendar.MINUTE);
+        String suffix = h < 12 ? "ص" : "م";
+        int h12 = h % 12;
+        if (h12 == 0) h12 = 12;
+        return h12 + ":" + (m < 10 ? "0" + m : String.valueOf(m)) + " " + suffix;
+    }
+
+    /** "النهاردة الأحد 31 ديسمبر" / "امبارح السبت 30 ديسمبر" / "الخميس 28 ديسمبر" */
+    public static String dayLabel(long ts) {
+        if (ts <= 0) return "";
+        long today = dayStart(System.currentTimeMillis());
+        long day = dayStart(ts);
+        if (day == today) return "النهاردة " + dayName(ts);
+        if (day == today - DAY) return "امبارح " + dayName(ts);
+        return dayName(ts) + " " + date(ts);
+    }
+
+    /** "النهاردة" / "امبارح" / "من 4 أيام" — used under a name on lists. */
     public static String ago(long ts) {
         if (ts <= 0) return "";
-        Calendar now = Calendar.getInstance();
-        Calendar then = Calendar.getInstance();
-        then.setTimeInMillis(ts);
-        if (sameDay(now, then)) return "النهاردة";
-        Calendar y = (Calendar) now.clone();
-        y.add(Calendar.DAY_OF_YEAR, -1);
-        if (sameDay(y, then)) return "امبارح";
-        long days = (now.getTimeInMillis() - then.getTimeInMillis()) / (24L * 60L * 60L * 1000L);
-        if (days < 7) return "من " + days + " أيام";
+        long today = dayStart(System.currentTimeMillis());
+        long day = dayStart(ts);
+        if (day == today) return "النهاردة";
+        if (day == today - DAY) return "امبارح";
+        long days = Math.max(1, (today - day) / DAY);
+        if (days < 7) return "من " + daysWord((int) days);
         if (days < 30) return "من أسبوع";
         return "من " + (days / 30) + " شهر";
     }
 
-    private static boolean sameDay(Calendar a, Calendar b) {
-        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR)
-                && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
+    /** "يوم" / "يومين" / "5 أيام" */
+    public static String daysWord(int n) {
+        if (n <= 0) return "يوم";
+        if (n == 1) return "يوم";
+        if (n == 2) return "يومين";
+        if (n <= 10) return n + " أيام";
+        return n + " يوم";
+    }
+
+    /** Arabic plurals: 1, 2 and 3+. "many" carries %d for the number. */
+    public static String plural(int n, String one, String two, String many) {
+        if (n == 1) return one;
+        if (n == 2) return two;
+        return many.replace("%d", String.valueOf(n));
+    }
+
+    public static boolean sameDay(long a, long b) {
+        return dayStart(a) == dayStart(b);
     }
 
     /** Applies the app typeface to every TextView under root (used on dialogs). */
