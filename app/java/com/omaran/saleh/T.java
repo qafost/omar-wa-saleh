@@ -15,13 +15,15 @@ public final class T {
 
     public static final int PRIMARY   = 0xFF0290FE;
     public static final int DARK      = 0xFF0167C8;
-    public static final int BG        = 0xFFEAF3FE;
+    public static final int BG        = 0xFFFFFFFF;
     public static final int INK       = 0xFF06263F;
     public static final int MUTED     = 0xFF7796B4;
     public static final int MUTED2    = 0xFF8FAAC5;
-    public static final int LINE      = 0xFFE2EEFB;
-    public static final int LINE2     = 0xFFE2EEFB;
+    public static final int LINE      = 0xFFE4EBF3;
+    public static final int LINE2     = 0xFFE4EBF3;
     public static final int SOFT      = 0xFFDDEBFD;
+    public static final int CARD_LINE = 0xFFE4EBF3;
+    public static final int FIELD     = 0xFFF5F8FC;
     public static final int SOFT2     = 0xFFCFE3FB;
     public static final int AV_BG     = 0xFFCFE3FB;
     public static final int TAB_BG    = 0xFFCFE3FB;
@@ -217,7 +219,7 @@ public final class T {
         b.setGravity(Gravity.CENTER);
         b.setBackground(filled
                 ? shape(PRIMARY, h / 2f, c)
-                : shapeStroke(WHITE, h / 2f, 0xFFDCEAF9, 1.5f, c));
+                : shapeStroke(WHITE, h / 2f, CARD_LINE, 1.5f, c));
         b.setClickable(true);
         b.setFocusable(true);
         b.setMinHeight(dp(c, h));

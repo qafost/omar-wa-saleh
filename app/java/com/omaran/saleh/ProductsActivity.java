@@ -70,16 +70,28 @@ public class ProductsActivity extends Activity {
                     : "مفيش منتج بالاسم ده."), T.fullWrap());
             return;
         }
+        LinearLayout box = T.col(this);
+        box.setBackground(T.shapeStroke(T.WHITE, 20, T.CARD_LINE, 1, this));
+        T.pad(box, this, 2, 4, 2, 4);
         for (int i = 0; i < items.size(); i++) {
             final Db.Product p = items.get(i);
-            if (i > 0) list.addView(T.hairline(this));
-            list.addView(row(p), T.fullWrap());
+            if (i > 0) {
+                LinearLayout hw = T.col(this);
+                T.pad(hw, this, 14, 0, 14, 0);
+                View h = new View(this);
+                h.setBackgroundColor(T.LINE);
+                hw.addView(h, new LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        Math.max(1, T.dp(this, 1))));
+                box.addView(hw, T.fullWrap());
+            }
+            box.addView(row(p), T.fullWrap());
         }
+        list.addView(box, T.fullWrap());
     }
 
     private View row(final Db.Product p) {
         LinearLayout row = T.row(this);
-        T.pad(row, this, 0, 14, 0, 14);
+        T.pad(row, this, 14, 15, 14, 15);
         row.setClickable(true);
 
         LinearLayout tx = T.col(this);

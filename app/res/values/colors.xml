@@ -2,16 +2,17 @@
 <resources>
     <color name="primary">#0290FE</color>
     <color name="primary_dark">#0167C8</color>
-    <color name="bg">#EAF3FE</color>
+    <color name="bg">#FFFFFF</color>
     <color name="card">#FFFFFF</color>
     <color name="ink">#06263F</color>
     <color name="muted">#7796B4</color>
     <color name="muted2">#8FAAC5</color>
-    <color name="line">#E2EEFB</color>
+    <color name="line">#E4EBF3</color>
     <color name="soft">#DDEBFD</color>
     <color name="soft2">#CFE3FB</color>
     <color name="sheet_soft">#E7F1FE</color>
-    <color name="sheet_line">#DCEAF9</color>
+    <color name="sheet_line">#E4EBF3</color>
     <color name="white">#FFFFFF</color>
+    <color name="field">#F5F8FC</color>
     <color name="dim">#730F3350</color>
 </resources>

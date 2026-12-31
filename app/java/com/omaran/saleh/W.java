@@ -135,19 +135,6 @@ public final class W {
             return bar;
         }
 
-        LinearLayout badge = T.row(a);
-        badge.setGravity(Gravity.CENTER);
-        badge.setBackground(T.shape(T.PRIMARY, 11, a));
-        badge.setPadding(T.dp(a, 11), 0, T.dp(a, 11), 0);
-        badge.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, T.dp(a, 36)));
-        ImageView lg = new ImageView(a);
-        lg.setImageResource(R.drawable.logo_line);
-        lg.setAdjustViewBounds(true);
-        lg.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        lg.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, T.dp(a, 17)));
-        lg.setContentDescription(Prefs.shop(a));
-        badge.addView(lg);
-        bar.addView(badge, T.wrap());
         bar.addView(T.flex(a));
         ImageView gear = new ImageView(a);
         gear.setImageResource(R.drawable.ic_settings);
@@ -201,7 +188,7 @@ public final class W {
 
     public static LinearLayout searchField(android.content.Context c, String hint, final OnText cb) {
         LinearLayout box = T.row(c);
-        box.setBackground(T.shape(T.SOFT, 16, c));
+        box.setBackground(T.shape(T.FIELD, 16, c));
         T.pad(box, c, 14, 0, 14, 0);
         box.setMinimumHeight(T.dp(c, 46));
         box.addView(icon(c, R.drawable.ic_search, T.MUTED2, 16));
@@ -241,8 +228,8 @@ public final class W {
 
     public static LinearLayout emptyCard(android.content.Context c, String text) {
         LinearLayout box = T.col(c);
-        box.setBackground(T.shape(T.SOFT, 20, c));
-        T.pad(box, c, 22, 24, 22, 24);
+        box.setBackground(T.shapeStroke(T.WHITE, 20, T.CARD_LINE, 1, c));
+        T.pad(box, c, 22, 26, 22, 26);
         box.setGravity(Gravity.CENTER);
         TextView t = T.reg(c, text, 14, T.MUTED);
         t.setGravity(Gravity.CENTER);

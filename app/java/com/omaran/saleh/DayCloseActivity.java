@@ -117,7 +117,7 @@ public class DayCloseActivity extends Activity {
 
         for (Db.Customer cu : list) {
             LinearLayout.LayoutParams clp = T.fullWrap();
-            clp.topMargin = T.dp(this, 12);
+            clp.topMargin = T.dp(this, 14);
             body.addView(box(cu, db, end), clp);
         }
     }
@@ -130,8 +130,8 @@ public class DayCloseActivity extends Activity {
 
     private View stat(String label, String value, int color) {
         LinearLayout box = T.col(this);
-        box.setBackground(T.shape(T.SOFT, 16, this));
-        T.pad(box, this, 12, 12, 12, 13);
+        box.setBackground(T.shapeStroke(T.WHITE, 18, T.CARD_LINE, 1, this));
+        T.pad(box, this, 14, 13, 14, 14);
         box.addView(T.reg(this, label, 10.5f, T.MUTED), T.wrap());
 
         LinearLayout amt = T.row(this);
@@ -152,8 +152,8 @@ public class DayCloseActivity extends Activity {
         final List<Db.Entry> all = db.entriesUpTo(cu.id, end);
 
         final LinearLayout card = T.col(this);
-        card.setBackground(T.shapeStroke(T.WHITE, 20, 0xFFDCEAF9, 1.2f, this));
-        T.pad(card, this, 14, 13, 14, 13);
+        card.setBackground(T.shapeStroke(T.WHITE, 20, T.CARD_LINE, 1, this));
+        T.pad(card, this, 16, 15, 16, 15);
 
         LinearLayout head = T.row(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -255,7 +255,7 @@ public class DayCloseActivity extends Activity {
         }
 
         LinearLayout sum = T.row(this);
-        sum.setBackground(T.shape(T.SOFT, 14, this));
+        sum.setBackground(T.shape(T.FIELD, 14, this));
         T.pad(sum, this, 10, 9, 10, 9);
         LinearLayout.LayoutParams sumlp = T.fullWrap();
         sumlp.topMargin = T.dp(this, 12);
@@ -266,7 +266,7 @@ public class DayCloseActivity extends Activity {
 
         final String note = db.note(cu.id, day);
         LinearLayout noteBox = T.col(this);
-        noteBox.setBackground(T.shape(T.SOFT2, 12, this));
+        noteBox.setBackground(T.shape(T.FIELD, 12, this));
         T.pad(noteBox, this, 10, 8, 10, 8);
         LinearLayout.LayoutParams nlp = T.fullWrap();
         nlp.topMargin = T.dp(this, 10);
@@ -294,7 +294,7 @@ public class DayCloseActivity extends Activity {
         amount.setTypeface(T.reg(this));
         amount.setHintTextColor(T.MUTED2);
         amount.setTextColor(T.INK);
-        amount.setBackground(T.shape(T.SOFT, 14, this));
+        amount.setBackground(T.shape(T.FIELD, 14, this));
         amount.setPadding(T.dp(this, 12), 0, T.dp(this, 12), 0);
         amount.setGravity(Gravity.CENTER_VERTICAL);
         amount.setLayoutParams(new LinearLayout.LayoutParams(0, T.dp(this, 44), 1f));

@@ -30,7 +30,7 @@ public class CustomersActivity extends Activity {
         column.setBackgroundColor(T.BG);
         column.addView(W.header(this, false), T.fullWrap());
 
-        TextView add = W.addChip(this, "عميل جديد", false, new Runnable() {
+        TextView add = W.addChip(this, "عميل جديد", true, new Runnable() {
             @Override public void run() {
                 Dlg.customerName(CustomersActivity.this, "عميل جديد", null, new Dlg.TextDone() {
                     @Override public void run(String name) {
@@ -76,64 +76,57 @@ public class CustomersActivity extends Activity {
                     : "مفيش عميل بالاسم ده."), T.fullWrap());
             return;
         }
-        LinearLayout row = null;
         for (int i = 0; i < list.size(); i++) {
-            if (i % 2 == 0) {
-                row = T.row(this);
-                row.setGravity(Gravity.TOP);
-                LinearLayout.LayoutParams rlp = T.fullWrap();
-                rlp.bottomMargin = T.dp(this, 12);
-                grid.addView(row, rlp);
-            }
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f);
-            if (i % 2 == 0) clp.setMarginEnd(T.dp(this, 6));
-            else clp.setMarginStart(T.dp(this, 6));
-            row.addView(card(list.get(i)), clp);
-        }
-        if (list.size() % 2 == 1 && row != null) {
-            View pad = new View(this);
-            row.addView(pad, new LinearLayout.LayoutParams(0, 1, 1f));
+            LinearLayout.LayoutParams clp = T.fullWrap();
+            clp.bottomMargin = T.dp(this, 14);
+            grid.addView(card(list.get(i)), clp);
         }
     }
 
     private View card(final Db.Customer cu) {
         LinearLayout card = T.col(this);
-        card.setBackground(T.shapeStroke(T.WHITE, 20, 0xFFDCEAF9, 1.2f, this));
-        T.pad(card, this, 13, 13, 13, 12);
+        card.setBackground(T.shapeStroke(T.WHITE, 20, T.CARD_LINE, 1, this));
+        T.pad(card, this, 16, 15, 16, 15);
         card.setClickable(true);
 
         LinearLayout top = T.row(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
         card.addView(top, T.fullWrap());
-        top.addView(T.avatar(this, cu.name, 28));
-        TextView name = T.semi(this, cu.name, 13, T.INK);
-        W.ellipsize(name);
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f);
-        nlp.setMarginStart(T.dp(this, 8));
-        top.addView(name, nlp);
+
+        top.addView(T.avatar(this, cu.name, 36));
+
+        LinearLayout tx = T.col(this);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f);
+        tlp.setMarginStart(T.dp(this, 11));
+        top.addView(tx, tlp);
+
+        TextView name = T.semi(this, cu.name, 15, T.INK);
+        name.setMaxLines(1);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tx.addView(name, T.fullWrap());
+
+        LinearLayout.LayoutParams dlp = T.wrap();
+        dlp.topMargin = T.dp(this, 4);
+        tx.addView(T.reg(this, cu.due > 0 ? "بقاله " + Ui.daysWord(cu.days) : "مفيش عليه حاجة", 11, T.MUTED2), dlp);
 
         LinearLayout amt = T.row(this);
         amt.setGravity(Gravity.BOTTOM);
-        LinearLayout.LayoutParams al = T.wrap();
-        al.topMargin = T.dp(this, 12);
-        card.addView(amt, al);
-        amt.addView(T.bold(this, Ui.money(cu.due), 25, cu.due > 0 ? T.INK : 0xFFB6C6D6), T.wrap());
-        TextView cur = T.semi(this, "ج.م", 10.5f, T.MUTED);
+        top.addView(amt, T.wrap());
+        amt.addView(T.bold(this, Ui.money(cu.due), 21, cu.due > 0 ? T.INK : 0xFFB6C6D6), T.wrap());
+        TextView cur = T.semi(this, "ج.م", 10, T.MUTED);
         LinearLayout.LayoutParams cl = T.wrap();
-        cl.setMarginStart(T.dp(this, 4));
+        cl.setMarginStart(T.dp(this, 3));
         amt.addView(cur, cl);
 
-        LinearLayout.LayoutParams dlp = T.wrap();
-        dlp.topMargin = T.dp(this, 5);
-        card.addView(T.reg(this, cu.due > 0 ? "بقاله " + Ui.daysWord(cu.days) : "مفيش عليه حاجة", 10.5f, T.MUTED2), dlp);
-
-        TextView add = T.semi(this, "+ ضيف عليه", 12, T.DARK);
-        add.setGravity(Gravity.CENTER);
-        add.setBackground(T.shape(T.TAB_BG, 17, this));
-        add.setMinimumHeight(T.dp(this, 33));
-        LinearLayout.LayoutParams alp = T.fullWrap();
-        alp.topMargin = T.dp(this, 10);
-        card.addView(add, alp);
-        T.onClick(add, new Runnable() {
+        TextView plus = T.bold(this, "+", 19, T.WHITE);
+        plus.setGravity(Gravity.CENTER);
+        plus.setBackground(T.circle(T.PRIMARY, this));
+        plus.setClickable(true);
+        plus.setContentDescription("ضيف عليه");
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(T.dp(this, 34), T.dp(this, 34));
+        plp.setMarginStart(T.dp(this, 11));
+        top.addView(plus, plp);
+        T.onClick(plus, new Runnable() {
             @Override public void run() {
                 Intent i = new Intent(CustomersActivity.this, AddItemsActivity.class);
                 i.putExtra("customer_id", cu.id);
