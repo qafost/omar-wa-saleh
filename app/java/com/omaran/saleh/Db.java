@@ -353,6 +353,19 @@ public class Db extends SQLiteOpenHelper {
         getWritableDatabase().insert("entries", null, v);
     }
 
+    /** The note saved for one customer on one day, or null. */
+    public String note(long customerId, long ts) {
+        long start = Ui.dayStart(ts);
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT note FROM entries WHERE customer_id=? AND kind=? AND ts>=? AND ts<?" +
+                        " ORDER BY _id DESC LIMIT 1",
+                new String[]{String.valueOf(customerId), KIND_NOTE, String.valueOf(start),
+                        String.valueOf(start + Ui.DAY)});
+        String v = c.moveToFirst() ? c.getString(0) : null;
+        c.close();
+        return v;
+    }
+
     /** One note per customer per day: writing again the same day replaces it. */
     public void setNote(long customerId, long ts, String text) {
         SQLiteDatabase db = getWritableDatabase();
@@ -429,6 +442,59 @@ public class Db extends SQLiteOpenHelper {
             t.close();
         }
         return order;
+    }
+
+    /** Customers who still owed money at the end of the given day (end is exclusive). */
+    public List<Customer> debts(long end) {
+        List<Customer> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id, name, bal FROM (SELECT c._id AS _id, c.name AS name," +
+                        " IFNULL(SUM(CASE WHEN e.kind='" + KIND_ITEM + "' AND e.ts<? THEN e.amount ELSE 0 END),0)" +
+                        " - IFNULL(SUM(CASE WHEN e.kind='" + KIND_PAY + "' AND e.ts<? THEN e.amount ELSE 0 END),0) AS bal" +
+                        " FROM customers c LEFT JOIN entries e ON e.customer_id=c._id GROUP BY c._id)" +
+                        " WHERE bal>0 ORDER BY bal DESC, _id ASC",
+                new String[]{String.valueOf(end), String.valueOf(end)});
+        while (c.moveToNext()) {
+            Customer cu = new Customer();
+            cu.id = c.getLong(0);
+            cu.name = c.getString(1);
+            cu.due = c.getLong(2);
+            out.add(cu);
+        }
+        c.close();
+        return out;
+    }
+
+    /** Every entry for one customer before the given moment, oldest first. */
+    public List<Entry> entriesUpTo(long customerId, long end) {
+        List<Entry> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT _id,kind,name,qty,unit_price,amount,ts,note FROM entries WHERE customer_id=? AND ts<?" +
+                        " ORDER BY ts ASC, _id ASC",
+                new String[]{String.valueOf(customerId), String.valueOf(end)});
+        while (c.moveToNext()) {
+            Entry e = new Entry();
+            e.id = c.getLong(0);
+            e.kind = c.getString(1);
+            e.name = c.getString(2);
+            e.qty = c.getInt(3);
+            e.unitPrice = c.getLong(4);
+            e.amount = c.getLong(5);
+            e.ts = c.getLong(6);
+            e.note = c.getString(7);
+            out.add(e);
+        }
+        c.close();
+        return out;
+    }
+
+    /** When the customer was added to the book. */
+    public long createdAt(long customerId) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT IFNULL(created_at,0) FROM customers WHERE _id=?",
+                new String[]{String.valueOf(customerId)});
+        long v = c.moveToFirst() ? c.getLong(0) : 0;
+        c.close();
+        return v;
     }
 
     /** Totals for one day: what was taken, what was collected, what is still open. */

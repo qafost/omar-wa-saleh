@@ -138,10 +138,10 @@ public final class W {
         LinearLayout badge = T.row(a);
         badge.setGravity(Gravity.CENTER);
         badge.setBackground(T.shape(T.PRIMARY, 11, a));
-        badge.setPadding(T.dp(a, 12), 0, T.dp(a, 12), 0);
+        badge.setPadding(T.dp(a, 11), 0, T.dp(a, 11), 0);
         badge.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, T.dp(a, 36)));
         ImageView lg = new ImageView(a);
-        lg.setImageResource(R.drawable.logo_white);
+        lg.setImageResource(R.drawable.logo_line);
         lg.setAdjustViewBounds(true);
         lg.setScaleType(ImageView.ScaleType.FIT_CENTER);
         lg.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, T.dp(a, 17)));
