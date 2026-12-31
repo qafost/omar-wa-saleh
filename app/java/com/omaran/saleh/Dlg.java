@@ -43,6 +43,8 @@ public final class Dlg {
             lp.gravity = Gravity.CENTER;
             w.setAttributes(lp);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+                    | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         d.show();
@@ -180,11 +182,18 @@ public final class Dlg {
         LinearLayout.LayoutParams clp = T.wrap(); clp.topMargin = T.dp(a, 4);
         box.addView(cap, clp);
 
+        TextView fieldLabel = T.semi(a, "المبلغ اللي دفعه", 12.5f, T.MUTED);
+        LinearLayout.LayoutParams flp = T.wrap(); flp.topMargin = T.dp(a, 16);
+        box.addView(fieldLabel, flp);
+
+        LinearLayout amtRow = T.row(a);
+        LinearLayout.LayoutParams arlp = T.wrap(); arlp.topMargin = T.dp(a, 6);
+        arlp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+        box.addView(amtRow, arlp);
+
         LinearLayout amtBox = T.row(a);
         amtBox.setBackground(T.shape(T.SOFT, 18, a));
-        LinearLayout.LayoutParams albp = T.wrap(); albp.topMargin = T.dp(a, 16);
-        albp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-        box.addView(amtBox, albp);
+        amtRow.addView(amtBox, new LinearLayout.LayoutParams(0, T.dp(a, 66), 1f));
 
         final EditText amount = new EditText(a);
         amount.setHint("0");
@@ -193,15 +202,22 @@ public final class Dlg {
         amount.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
         amount.setTextColor(T.INK);
         amount.setBackgroundColor(0x00000000);
-        amount.setGravity(Gravity.CENTER);
+        amount.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        amount.setPadding(T.dp(a, 18), 0, T.dp(a, 18), 0);
         amount.setSingleLine(true);
         amount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        amtBox.addView(amount, new LinearLayout.LayoutParams(0, T.dp(a, 66), 1f));
+        TextView cur = T.semi(a, "ج.م", 15, T.DARK);
+        LinearLayout.LayoutParams curlp2 = T.wrap();
+        curlp2.setMarginStart(T.dp(a, 10));
+        amtRow.addView(cur, curlp2);
         amount.setText(Ui.money(due));
         amount.setSelection(amount.getText().length());
-        amtBox.addView(amount, new LinearLayout.LayoutParams(0, T.dp(a, 66), 1f));
-        TextView cur = T.semi(a, "ج.م", 14, T.MUTED);
-        T.pad(cur, a, 0, 0, 16, 0);
-        amtBox.addView(cur, T.wrap());
+        amount.setOnFocusChangeListener(new android.view.View.OnFocusChangeListener() {
+            @Override public void onFocusChange(android.view.View v, boolean has) {
+                if (has) amount.selectAll();
+            }
+        });
 
         final TextView preview = T.med(a, " ", 13.5f, T.MUTED);
         preview.setGravity(Gravity.CENTER);

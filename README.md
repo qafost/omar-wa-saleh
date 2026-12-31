@@ -1,30 +1,22 @@
-# Omar wa Saleh
+# عمران وصالح
 
-An offline-first Arabic Android app for tracking shop customers, purchases, payments, products, and account balances.
+تطبيق أندرويد عربي بسيط لمتابعة حسابات العملاء والمنتجات والمدفوعات. يعمل بدون إنترنت.
 
-## Install
+## التثبيت
 
-Download the APK from the `v1.0` release and install it on an Android device. The app may require allowing installation from the selected download source.
+نزّل `omar-wa-saleh-1.0.apk` من إصدار `v1.0` وثبّته على جهاز أندرويد.
 
-- Minimum Android version: 5.0 (API 21)
-- Application ID: `com.omaran.saleh`
-- Language and layout: Arabic, right-to-left
+- أقل إصدار أندرويد: 5.0 (API 21)
+- معرّف التطبيق: `com.omaran.saleh`
 
-## Features
+## البناء من المصدر
 
-- Add, edit, search, and remove products.
-- Create customer accounts and view balances and transactions.
-- Add product quantities to customer purchases and record payments.
-- Use customer and product lists without an internet connection.
+يتطلب JDK 17 وAndroid SDK، مع `platform 34` و`build-tools 34.0.0`. يتحقق `build.sh` أولاً من وجود كل Activity في ملف Manifest قبل البناء.
 
-## Build from source
-
-The project uses the Android SDK command-line build tools rather than Gradle. It requires JDK 17, Android platform 34, and build-tools 34.0.0. The build script reads the SDK path from `ANDROID_HOME` and signing settings from environment variables. It does not include signing credentials.
-
-Set `SIGNING_STORE_PATH` to the local keystore file path and `SIGNING_STORE_PASSWORD` to the keystore password in your build environment, then run:
+وفّر `SIGNING_STORE_PATH` لمسار keystore محلي و`SIGNING_STORE_PASSWORD` في بيئة البناء، ثم شغّل:
 
 ```sh
 ./build.sh 1 1.0
 ```
 
-The generated APK is written under `app/build/`. Keep signing credentials out of source control and do not place them in shell history or logs.
+ملفات التوقيع وكلمات المرور غير مضمّنة في هذا المستودع العام. احتفظ بها خارج Git.
